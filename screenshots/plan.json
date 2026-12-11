@@ -1,0 +1,122 @@
+[
+ {
+  "url": "https://paulmercur.io/games/#SHOT",
+  "steps": [
+   [
+    null,
+    0,
+    "hub"
+   ]
+  ]
+ },
+ {
+  "url": "https://paulmercur.io/skyduel/#SHOT",
+  "steps": [
+   [
+    null,
+    0,
+    null
+   ],
+   [
+    "document.getElementById('btnSolo').click();'ok'",
+    4200,
+    null
+   ],
+   [
+    "(async()=>{for(let i=0;i<14;i++){const e=new PointerEvent('pointerdown',{bubbles:true,clientX:200,clientY:400,pointerType:'touch'});(document.querySelector('canvas')||document.body).dispatchEvent(e);document.body.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));await new Promise(r=>setTimeout(r,230))}return 'flapped'})()",
+    0,
+    "skyduel"
+   ]
+  ]
+ },
+ {
+  "url": "https://paulmercur.io/roadduel/#SHOT",
+  "steps": [
+   [
+    null,
+    0,
+    null
+   ],
+   [
+    "document.getElementById('btnSolo').click();'ok'",
+    6500,
+    "roadduel"
+   ]
+  ]
+ },
+ {
+  "url": "https://paulmercur.io/chompduel/#SHOT",
+  "steps": [
+   [
+    null,
+    0,
+    null
+   ],
+   [
+    "document.getElementById('btnSolo').click();'ok'",
+    6500,
+    "chompduel"
+   ]
+  ]
+ },
+ {
+  "url": "https://paulmercur.io/doodlerelay/#SHOT",
+  "steps": [
+   [
+    null,
+    0,
+    null
+   ],
+   [
+    "document.getElementById('btnSolo').click();'ok'",
+    3000,
+    "doodlerelay"
+   ]
+  ]
+ },
+ {
+  "url": "https://paulmercur.io/surething/#SHOT",
+  "steps": [
+   [
+    null,
+    0,
+    null
+   ],
+   [
+    "document.getElementById('btnSolo').click();'ok'",
+    4500,
+    "surething"
+   ]
+  ]
+ },
+ {
+  "url": "https://paulmercur.io/minimayhem/#SHOT",
+  "steps": [
+   [
+    null,
+    0,
+    null
+   ],
+   [
+    "document.getElementById('btnPick').click();setTimeout(()=>[...document.querySelectorAll('.pickGrid button')].find(b=>b.textContent.startsWith('Dodgeball')).click(),300);'ok'",
+    8500,
+    "minimayhem"
+   ]
+  ]
+ },
+ {
+  "url": "https://paulmercur.io/subhunt/#SHOT",
+  "steps": [
+   [
+    null,
+    0,
+    null
+   ],
+   [
+    "document.getElementById('btnSolo').click();'ok'",
+    25000,
+    "subhunt"
+   ]
+  ]
+ }
+]
