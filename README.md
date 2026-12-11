@@ -10,7 +10,7 @@ Real-time multiplayer phone games on paulmercur.io, each deployed on its own wit
 | `Chomp Duel` | https://paulmercur.io/chompduel | Maze battle: eat dots to grow, chomp your rival |
 | `Doodle Relay` | https://paulmercur.io/doodlerelay | Co-op drawing for 2-4: draw a tile, seeing only the edges of its neighbours |
 | `Sure Thing` | https://paulmercur.io/surething | Trivia for 2-8 with wagers and crowd guesses |
-| `Mini Mayhem` | https://paulmercur.io/minimayhem | Quick-fire mini games for 1-4 players (44 games, 5 to 25 rounds) |
+| `Mini Mayhem` | https://paulmercur.io/minimayhem | Quick-fire mini games for 1-4 players (45 games, 5 to 25 rounds) |
 | `Sub Hunt` | https://paulmercur.io/subhunt | Subs vs a convoy of ships for 1-2, seen from the side: courses, torpedoes, sonar and depth charges |
 
 ## Screenshots
@@ -25,7 +25,7 @@ Real-time multiplayer phone games on paulmercur.io, each deployed on its own wit
 <tr>
 <td align="center" valign="top" width="25%"><img src="screenshots/doodlerelay.png" width="180" alt="Doodle Relay"><br><b>Doodle Relay</b><br><sub>Drawing a tile</sub></td>
 <td align="center" valign="top" width="25%"><img src="screenshots/surething.png" width="180" alt="Sure Thing"><br><b>Sure Thing</b><br><sub>A question and its wager</sub></td>
-<td align="center" valign="top" width="25%"><img src="screenshots/minimayhem.png" width="180" alt="Mini Mayhem"><br><b>Mini Mayhem</b><br><sub>Dodgeball, one of 44 games</sub></td>
+<td align="center" valign="top" width="25%"><img src="screenshots/minimayhem.png" width="180" alt="Mini Mayhem"><br><b>Mini Mayhem</b><br><sub>Dodgeball, one of 45 games</sub></td>
 <td align="center" valign="top" width="25%"><img src="screenshots/subhunt.png" width="180" alt="Sub Hunt"><br><b>Sub Hunt</b><br><sub>Ships vs the computer's subs</sub></td>
 </tr>
 </table>
