@@ -1551,29 +1551,35 @@ window.GAMES = [
       pen++; lockUntil = t + LOCK; miss = { x, y, t }; A.buzz(120); },
     peek() { return { objs, diffs, found, pen }; }, // for tests
     end() { send(45000, false); } }; } },
-// 45: pearl grab. Whack-a-mole with clams: 9 clams on the sea floor open one after another (the same schedule on every phone,
-// getting quicker). Tap a clam while it's fully open to take its pearl. Tap one that's shut, opening or closing and it bites:
-// you lose a pearl. Now and then a gold pearl is worth 3. Most pearls wins.
-{ id: 'clams', t: 'Pearl grab', r: 'Tap a clam while it is wide open to grab its pearl. Tap one that is not fully open and it bites: you lose a pearl!', dur: 30000,
+// 45: pearl grab. 9 clams on the sea floor open slowly, a few at a time (the same schedule on every phone, getting quicker).
+// About a third of openings are biters: at some moment while opening, the clam gives a quick shake. Tap a wide-open clam that
+// didn't shake to take its pearl; tap one that shook and it bites, costing you a pearl. A clam resets each time it shuts.
+// Now and then a gold pearl is worth 3. Most pearls wins.
+{ id: 'clams', t: 'Pearl grab', r: 'Tap open clams to grab their pearls. A clam that shakes while it opens will bite you, until it shuts again. Remember which ones shook!', dur: 30000,
   make(A) {
-    const R = A.rng, END = 29200, OPEN = 280, SHUT = 220, BITE = 450; // ms: opening, shutting, one bite at a time
+    const R = A.rng, END = 29200, OPEN = 900, SHAKE = 400, SHUT = 220, BITE = 450; // ms: slow opening (the shake happens in it), the shake, shutting
     const cells = []; for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) cells.push({ x: 70 + q * 110, y: 175 + r * 112 });
-    // the schedule: each event opens one clam at t0, it is fully open from t0+OPEN for w ms, then shuts over SHUT ms
+    // the schedule: each opening starts at t0, is wide open from t0+OPEN for w ms, then shuts. A biter shakes at sh..sh+SHAKE during its opening.
     const ev = [], busy = cells.map(() => 0);
-    for (let t = 1300; t < END - 1600;) { const p = (t - 1300) / (END - 2900); // 0 → 1 over the round
-      const w = 1000 - 420 * p, gap = 700 - 330 * p + R() * 200;
-      const free = cells.map((_, i) => i).filter(i => busy[i] < t - 150);
-      if (free.length) { const i = free[R() * free.length | 0]; const e = { i, t0: t, w, gold: R() < 0.12, taken: null, bit: null }; ev.push(e); busy[i] = t + OPEN + w + SHUT; }
+    for (let t = 1200; t < END - OPEN - 1200;) { const p = (t - 1200) / (END - 3300); // 0 → 1 over the round
+      const w = 1700 - 600 * p, gap = 520 - 220 * p + R() * 220;
+      const free = cells.map((_, i) => i).filter(i => busy[i] < t - 200);
+      if (free.length) { const i = free[R() * free.length | 0]; const biter = R() < 0.35;
+        const e = { i, t0: t, w, gold: !biter && R() < 0.12, biter, sh: biter ? t + 120 + R() * (OPEN - SHAKE - 200) : null, taken: null, bit: null };
+        ev.push(e); busy[i] = t + OPEN + e.w + SHUT; }
       t += gap; }
     let pearls = 0, gold = 0, bites = 0, sent = false, flash = null; const fx = [];
-    const evAt = (i, t) => ev.find(e => e.i === i && t >= e.t0 && t < (e.taken ?? e.t0 + OPEN + e.w) + SHUT);
-    // how open a clam is (0 shut → 1 wide open), and whether its pearl is still there
-    function state(i, t) { const e = evAt(i, t); if (!e) return { k: 0 }; const full = e.t0 + OPEN, close = e.taken ?? full + e.w;
+    const shutAt = e => e.taken ?? e.bit ?? e.t0 + OPEN + e.w;
+    const evAt = (i, t) => ev.find(e => e.i === i && t >= e.t0 && t < shutAt(e) + SHUT);
+    // how open a clam is (0 shut → 1 wide open)
+    function state(i, t) { const e = evAt(i, t); if (!e) return { k: 0 }; const full = e.t0 + OPEN, close = shutAt(e);
+      if (t >= close) return { e, k: Math.max(0, 1 - (t - close) / SHUT), phase: 'closing' };
       if (t < full) return { e, k: (t - e.t0) / OPEN, phase: 'opening' };
-      if (t < close) return { e, k: 1, phase: 'open' };
-      return { e, k: Math.max(0, 1 - (t - close) / SHUT), phase: 'closing' }; }
+      return { e, k: 1, phase: 'open' }; }
     const c = A.c;
-    function clam(x, y, k, pearl, goldP, bitT, t) { const bitten = bitT != null && t - bitT < 350; if (bitten) { x += Math.sin((t - bitT) / 18) * 4; k = Math.min(k, (t - bitT) / 350 * 0.3); }
+    function clam(x, y, k, pearl, goldP, bitT, t, shaking) { const bitten = bitT != null && t - bitT < 350; if (bitten) { x += Math.sin((t - bitT) / 18) * 4; k = Math.min(k, (t - bitT) / 350 * 0.3); }
+      let tilt = 0; if (shaking) { x += Math.sin(t / 22) * 5; tilt = Math.sin(t / 31) * 0.12; }
+      c.save(); c.translate(x, y); c.rotate(tilt); c.translate(-x, -y);
       c.fillStyle = '#00000033'; c.beginPath(); c.ellipse(x, y + 26, 40, 8, 0, 0, Math.PI * 2); c.fill();
       // top shell, behind: lies flat on the bottom one when shut (k 0), stands up when wide open (k 1)
       const ry = 6 + k * 34; c.fillStyle = k > 0.97 ? '#efb3c8' : '#e39ab4'; c.beginPath(); c.ellipse(x, y - 1, 38, ry, 0, Math.PI, 0); c.fill();
@@ -1583,14 +1589,15 @@ window.GAMES = [
         if (pearl && k > 0.35) { const pr = 10 * Math.min(1, (k - 0.35) / 0.45); A.dot(x, y - 4, pr + 4, goldP ? '#ffd84d66' : '#ffffff44'); A.dot(x, y - 4, pr, goldP ? '#ffcc33' : '#f4f1ff'); A.dot(x - pr * 0.35, y - 4 - pr * 0.35, pr * 0.3, '#ffffff'); } }
       // bottom shell, in front
       c.fillStyle = bitten ? '#e8455a' : '#d98fa8'; c.beginPath(); c.ellipse(x, y + 1, 38, 24, 0, 0, Math.PI); c.fill();
-      c.strokeStyle = '#b26a86'; c.lineWidth = 2; for (let a = -2; a <= 2; a++) { c.beginPath(); c.moveTo(x + a * 6, y + 3); c.lineTo(x + a * 15, y + 22 - Math.abs(a) * 3); c.stroke(); } }
+      c.strokeStyle = '#b26a86'; c.lineWidth = 2; for (let a = -2; a <= 2; a++) { c.beginPath(); c.moveTo(x + a * 6, y + 3); c.lineTo(x + a * 15, y + 22 - Math.abs(a) * 3); c.stroke(); }
+      c.restore(); }
     return {
     frame(t) {
       const g = c.createLinearGradient(0, 0, 0, A.H); g.addColorStop(0, '#1d6fa3'); g.addColorStop(1, '#0d2c55'); c.fillStyle = g; c.fillRect(0, 0, A.W, A.H);
       for (let i = 0; i < 4; i++) { c.fillStyle = '#ffffff0d'; c.beginPath(); const sx = (i * 97 + t * 0.01) % 420 - 30; c.moveTo(sx, 0); c.lineTo(sx + 40, 0); c.lineTo(sx - 30, A.H); c.lineTo(sx - 60, A.H); c.fill(); }
       c.fillStyle = '#c9b27a'; c.beginPath(); c.moveTo(0, 120); c.quadraticCurveTo(180, 100, 360, 125); c.lineTo(360, 500); c.lineTo(0, 500); c.fill();
       for (let i = 0; i < 12; i++) { const bx = (i * 53) % 360, by = A.H - ((t * 0.04 + i * 83) % 520); A.dot(bx + Math.sin(t / 500 + i) * 4, by, 2 + i % 3, '#ffffff33'); }
-      for (let i = 0; i < 9; i++) { const st = state(i, t); clam(cells[i].x, cells[i].y, st.k, st.e && !st.e.taken, st.e?.gold, cells[i].bit, t); }
+      for (let i = 0; i < 9; i++) { const st = state(i, t), e = st.e; clam(cells[i].x, cells[i].y, st.k, e && !e.taken && !e.bit, e?.gold, cells[i].bit, t, e && e.biter && t >= e.sh && t < e.sh + SHAKE); }
       A.box(110, 50, 140, 40, 20, '#0d2c55cc'); A.dot(138, 70, 10, '#f4f1ff'); A.txt(String(pearls), 190, 71, 24, INK, 'center', 1);
       if (bites) A.txt(bites + ' bite' + (bites > 1 ? 's' : ''), 180, 106, 12, '#ffb3c1', 'center', 1);
       for (const f of fx) { const a = (t - f.t) / 800; if (a > 1) continue; c.globalAlpha = 1 - a; A.txt(f.s, f.x, f.y - 30 - a * 30, 20, f.col, 'center', 1); c.globalAlpha = 1; }
@@ -1599,14 +1606,12 @@ window.GAMES = [
     },
     down(x, y, t) { if (sent) return;
       const i = cells.findIndex(p => Math.abs(x - p.x) < 50 && y > p.y - 50 && y < p.y + 36); if (i < 0) return;
-      const st = state(i, t);
-      const e = st.e, ok = e && !e.taken && t >= e.t0 + OPEN - 60 && t < e.t0 + OPEN + e.w + 50; // a little grace either side of wide open, for the eye and the finger
-      if (ok) { st.e.taken = t; const v = st.e.gold ? 3 : 1; pearls += v; if (st.e.gold) gold++;
-        fx.push({ x: cells[i].x, y: cells[i].y, t, s: '+' + v, col: st.e.gold ? GOLD : OK }); A.buzz(20); return; }
-      if (st.e && st.e.taken) return; // already emptied and shutting: nothing to bite with
-      if (cells[i].bit != null && t - cells[i].bit < BITE) return; // one bite at a time
-      cells[i].bit = t; bites++; flash = t; const lost = pearls > 0 ? 1 : 0; pearls -= lost;
-      fx.push({ x: cells[i].x, y: cells[i].y, t, s: lost ? 'Ouch! −1' : 'Ouch!', col: BAD }); A.buzz(150); },
+      const e = evAt(i, t); // only a wide-open clam does anything (a little grace just before, for the eye and the finger)
+      if (!e || e.taken || e.bit || t < e.t0 + OPEN - 80 || t >= shutAt(e) + 50) return;
+      if (e.biter) { e.bit = t; cells[i].bit = t; bites++; flash = t; const lost = pearls > 0 ? 1 : 0; pearls -= lost;
+        fx.push({ x: cells[i].x, y: cells[i].y, t, s: lost ? 'Ouch! −1' : 'Ouch!', col: BAD }); A.buzz(150); return; }
+      e.taken = t; const v = e.gold ? 3 : 1; pearls += v; if (e.gold) gold++;
+      fx.push({ x: cells[i].x, y: cells[i].y, t, s: '+' + v, col: e.gold ? GOLD : OK }); A.buzz(20); },
     peek() { return { ev, cells, state }; },
     end() { if (sent) return; sent = true; A.done(pearls, pearls + ' pearl' + (pearls === 1 ? '' : 's') + (bites ? ', bitten ' + bites + '×' : '')); } }; } },
 ];
