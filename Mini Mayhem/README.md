@@ -19,7 +19,7 @@ On your own, "Start game (1 player)" plays the same games alone (robots join the
 | Quick count | Dots flash for 1.6s; type how many | closest |
 | Dodge! | Steer a ball with your finger away from falling rocks | longest alive |
 | Flash memory | Six squares light up; tap them all (3 mistakes ends it) | most, then fastest |
-| Balloon pop | Pop balloons that appear and vanish | most |
+| Balloon pop | Small balloons drift up and vanish in about a second. Pop only the colour named at the top; it changes every 3 seconds, and popping any other colour costs you one | most |
 | Steady hand | Drag through a maze without touching walls or lifting | fastest |
 | Word pop | Type the words on balloons to pop them | most |
 | Moon landing | Hold to thrust, let go to fall; land softly. Everyone flies at once: your lander in the middle, the others as see-through ghosts | fastest landing |

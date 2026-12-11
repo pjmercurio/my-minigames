@@ -83,13 +83,31 @@ window.GAMES = [
       if (cells.includes(k)) { got.add(k); A.buzz(15); if (got.size === 6) fin(t); } else { bad.add(k); A.buzz(80); if (bad.size >= 3) fin(t); } },
     end() { fin(10000); } }; } },
 // 6
-{ id: 'balloons', t: 'Balloon pop', r: 'Balloons pop up and vanish fast. Tap to pop as many as you can!', dur: 9000,
-  make(A) { const bs = []; for (let s = 200; s < 8600; s += 170 + A.rng() * 200) bs.push({ t: s, x: 40 + A.rng() * 280, y: 60 + A.rng() * 390, life: 850 + A.rng() * 550, c: COL[A.rng() * 6 | 0], r: 24 + A.rng() * 10, pop: -1 });
-    let n = 0; const size = (b, t) => { const a = (t - b.t) / b.life; return a < 0 || a > 1 ? 0 : b.r * (a < 0.15 ? a / 0.15 : a > 0.8 ? (1 - a) / 0.2 : 1); };
+{ id: 'balloons', t: 'Balloon pop', r: 'Pop only the colour shown at the top. It keeps changing! Popping the wrong colour costs you one.', dur: 15000,
+  // one colour to pop at a time, switching every 3 s on the same schedule for everyone; small, drifting, short-lived balloons
+  make(A) { const R = A.rng, CS = [['#ff4d5e', 'Red'], ['#4fc3ff', 'Blue'], ['#9be15d', 'Green'], ['#ffcc33', 'Yellow'], ['#c98bff', 'Purple']], SW = 3000;
+    const tg = []; for (let k = 0; k < 6; k++) { let c; do c = R() * CS.length | 0; while (k && c === tg[k - 1]); tg.push(c); }
+    const target = t => tg[Math.min(tg.length - 1, Math.floor(t / SW))];
+    const bs = []; for (let s = 300; s < 14600; s += 110 + R() * 130) { const want = target(s + 200); // about a third are the colour wanted when they show up
+      const c = R() < 0.33 ? want : (want + 1 + (R() * (CS.length - 1) | 0)) % CS.length;
+      bs.push({ t: s, x: 34 + R() * 292, y: 175 + R() * 290, vx: (R() - 0.5) * 0.03, vy: -0.02 - R() * 0.04, life: 750 + R() * 450, c, r: 17 + R() * 8, pop: -1, ok: false }); }
+    let n = 0, bad = 0, fx = [];
+    const size = (b, t) => { const a = (t - b.t) / b.life; return a < 0 || a > 1 ? 0 : b.r * (a < 0.12 ? a / 0.12 : a > 0.8 ? (1 - a) / 0.2 : 1); };
+    const pos = (b, t) => [b.x + b.vx * (t - b.t) + Math.sin((t - b.t) / 260 + b.x) * 5, b.y + b.vy * (t - b.t)];
     return {
-    frame(t) { for (const b of bs) { if (b.t > t) break; if (b.pop >= 0) { if (t - b.pop < 220) burst(A, b.x, b.y, (t - b.pop) / 220, b.c); continue; } const r = size(b, t); if (r > 0) balloon(A, b.x, b.y, r, b.c); } score(A, n + ' popped'); },
-    down(x, y, t) { for (let i = bs.length - 1; i >= 0; i--) { const b = bs[i]; if (b.t > t || b.pop >= 0) continue; const r = size(b, t); if (r > 0 && dist(x, y, b.x, b.y) < r + 8) { b.pop = t; n++; A.buzz(15); return; } } },
-    end() { A.done(n, n + ' popped'); } }; } },
+    frame(t) { const k = target(t), since = t - Math.floor(t / SW) * SW;
+      for (const b of bs) { if (b.t > t) break; const [x, y] = pos(b, b.pop >= 0 ? b.pop : t);
+        if (b.pop >= 0) { if (t - b.pop < 220) burst(A, x, y, (t - b.pop) / 220, b.ok ? CS[b.c][0] : BAD); continue; } const r = size(b, t); if (r > 0) balloon(A, x, y, r, CS[b.c][0]); }
+      // the banner: which colour to pop now, flashing when it changes, with a bar running down to the next change
+      const flash = since < 400 && t > SW / 2; A.box(60, 44, 240, 50, 25, flash ? '#ffffff' : '#2c2150'); A.dot(98, 69, 15, CS[k][0]);
+      A.txt('Pop ' + CS[k][1] + '!', 190, 70, 22, flash ? '#2c2150' : CS[k][0], 'center', 1);
+      if (t < 14000) A.box(80, 98, 200 * (1 - since / SW), 4, 2, CS[k][0]);
+      A.txt(n + ' popped' + (bad ? '  ·  ' + bad + ' wrong' : ''), A.W / 2, 22, 16, INK, 'center', 1);
+      fx = fx.filter(f => t - f.t < 600); for (const f of fx) { c2(f, t); } },
+    down(x, y, t) { for (let i = bs.length - 1; i >= 0; i--) { const b = bs[i]; if (b.t > t || b.pop >= 0) continue; const r = size(b, t), [bx, by] = pos(b, t);
+        if (r > 0 && dist(x, y, bx, by) < r + 6) { b.pop = t; if (b.c === target(t)) { b.ok = true; n++; A.buzz(15); } else { bad++; n = Math.max(0, n - 1); A.buzz(120); fx.push({ x: bx, y: by, t }); } return; } } },
+    end() { A.done(n, n + ' popped' + (bad ? ', ' + bad + ' wrong' : '')); } };
+    function c2(f, t) { const a = (t - f.t) / 600; A.c.globalAlpha = 1 - a; A.txt('−1', f.x, f.y - 20 - a * 25, 20, BAD, 'center', 1); A.c.globalAlpha = 1; } } },
 // 7
 { id: 'maze', t: 'Steady hand', r: 'Put your finger on the green dot and drag it to the flag. Touch a wall or lift your finger and it\'s back to the start!', dur: 15000, lower: true,
   make(A) { const C = 4, R = 6, S = 75, X0 = 30, Y0 = 30, HW = 19, N = C * R, seen = new Set([0]), stack = [0], edges = [];
