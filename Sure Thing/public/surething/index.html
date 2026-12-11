@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Sure Thing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{touch-action:manipulation}
+
+/* VOICE: a quiz-night party game for 2-8 friends (sister game to Sky Duel, Road Duel, Chomp Duel and Doodle Relay)
+   IDEA: a game-show desk: answer, bet on yourself, and read the room
+   PICTURE: big answer buttons in four colours, chips for each player
+   COLOUR and TYPE: midnight blue stage, gold for bets and wins, each player's own colour; Lilita One + Nunito
+   LAYOUT: question screen, reveal screen with who-picked-what and the scores, final standings; overlay card for the lobby */
+:root{color-scheme:dark;--bg:#13203a;--panel:#1f2f52;--line:#36497a;--ink:#fffaf0;--mute:#b5c2e4;--gold:#ffcc33;--golddk:#b88a10;--ok:#4cd07d;--bad:#ff5d6c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body,button,input,.ov{touch-action:manipulation}body{-webkit-touch-callout:none}
+.top{width:100%;max-width:520px;display:flex;align-items:center;gap:8px;padding:10px 14px 8px;min-height:46px}
+.top h1{font:400 21px 'Lilita One',sans-serif;margin:0 auto 0 0;color:var(--gold)}
+.top b{font:400 18px 'Lilita One',sans-serif}
+.stage{position:relative;flex:1;width:100%;display:flex;justify-content:center;align-items:flex-start;padding:0 10px 10px;min-height:0}
+.box{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;border-radius:18px;overflow:hidden;background:#192946;box-shadow:0 0 0 4px #2a3c68,0 18px 40px #0008}
+.scr{position:absolute;inset:0;overflow-y:auto;padding:12px 12px 16px;display:flex;flex-direction:column;gap:8px}
+.scr[hidden]{display:none}
+.qhead{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;color:var(--mute)}
+.cat{background:#ffffff18;color:var(--ink);border-radius:99px;padding:2px 10px}
+.qhead .tm{margin-left:auto;font:400 26px 'Lilita One',sans-serif;color:var(--ink)}
+.tbar{height:8px;border-radius:4px;background:#ffffff1c;overflow:hidden}
+.tbar i{display:block;height:100%;background:var(--gold);transform-origin:left}
+.qtext{font:800 20px/1.25 Nunito,sans-serif;margin:4px 0}
+.ans{display:flex;flex-direction:column;gap:7px}
+.ans button{display:flex;align-items:center;gap:10px;text-align:left;margin:0;min-height:50px;padding:6px 12px 6px 6px;font:800 16px/1.2 Nunito,sans-serif;color:var(--ink);background:#22355e;border:3px solid #ffffff1a;box-shadow:0 3px 0 #0005;border-radius:12px}
+.ans button .k{flex:none;width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font:400 18px 'Lilita One',sans-serif;color:#13203a}
+.ans button[aria-pressed=true]{border-color:#fff;background:#2e477c}
+.ans button:disabled{opacity:1;cursor:default}
+.ans button.dim{opacity:.45}
+.lbl{font-size:13px;color:var(--mute);font-weight:800;margin-top:4px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 0 auto;width:auto;margin:0;min-height:44px;padding:2px 8px;font:800 14px/1.1 Nunito,sans-serif;color:var(--ink);background:#13203a;border:2px solid var(--line);box-shadow:none;border-radius:10px}
+.seg button small{display:block;font-size:11px;color:var(--mute);font-weight:600}
+.seg button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.seg.crowd button{flex:1 0 38px}
+#qLock{margin-top:6px}
+.locks{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;min-height:24px}
+.chip{font:800 12px Nunito,sans-serif;padding:2px 8px;border-radius:99px;border:2px solid currentColor;white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.chip.on{background:currentColor}.chip.on span{color:#13203a}
+.ov{position:absolute;inset:0;display:flex;align-items:flex-start;overflow-y:auto;justify-content:center;padding:18px;background:#13203acc}
+.ov[hidden]{display:none}
+.card{margin:auto;background:var(--panel);border-radius:16px;padding:20px 18px;width:100%;max-width:300px;text-align:center;box-shadow:0 10px 30px #0007;border:2px solid var(--line)}
+.card h1{font:400 42px/1.05 'Lilita One',sans-serif;margin:0 0 4px;color:var(--gold);text-shadow:0 3px 0 var(--golddk)}
+.card p{margin:6px 0 12px;color:var(--mute);font-size:15px}
+label{display:block;text-align:left;font-size:13px;color:var(--mute);margin-bottom:4px}
+input{width:100%;font:800 16px Nunito,sans-serif;padding:11px 12px;border-radius:10px;border:2px solid var(--line);background:#13203a;color:var(--ink);margin-bottom:12px}
+input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{font:400 20px 'Lilita One',sans-serif;min-height:48px;width:100%;border:0;border-radius:12px;background:var(--gold);color:#3a2700;box-shadow:0 4px 0 var(--golddk);cursor:pointer;margin-top:6px}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--golddk)}
+button.ghost{background:transparent;color:var(--mute);box-shadow:none;border:2px solid var(--line);font-size:16px}
+button:disabled{opacity:.5;cursor:default}
+.who{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:14px;padding:7px 10px;border-radius:10px;background:#13203a;margin:4px 0}
+.who i{font-style:normal;color:var(--mute);font-weight:600}
+.status{font-size:13px;color:var(--mute);margin-top:10px;min-height:18px}
+.code{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#13203a;border-radius:10px;padding:6px 6px 6px 12px;margin-bottom:10px;font-size:14px;color:var(--mute)}
+.code b{font:400 22px 'Lilita One',sans-serif;color:var(--ink);letter-spacing:.06em;margin-left:4px}
+button.sm{width:auto;min-height:44px;margin:0;padding:0 12px;font-size:14px}
+.join{display:flex;gap:8px;margin-top:12px}.join input{margin:0;text-transform:uppercase}
+.card .seg{margin-bottom:8px}
+/* reveal */
+.rans{display:flex;flex-direction:column;gap:6px}
+.rrow{border-radius:12px;background:#22355e;border:3px solid #ffffff14;padding:6px 10px}
+.rrow.right{border-color:var(--ok);background:#1f4a3a}
+.rrow .t{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px}
+.rrow .t .k{flex:none;width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font:400 15px 'Lilita One',sans-serif;color:#13203a}
+.rrow .t em{margin-left:auto;font-style:normal;font:400 18px 'Lilita One',sans-serif}
+.rrow .pk{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.rrow .pk .chip{font-size:11px}
+.meline{text-align:center;padding:6px 0 2px}
+.meline b{display:block;font:400 40px/1 'Lilita One',sans-serif}
+.meline p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.crowdline{text-align:center;font-weight:800;color:var(--gold)}
+.board{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.board li{display:flex;align-items:center;gap:8px;background:#13203a;border-radius:10px;padding:6px 10px;font-weight:800}
+.board li .pl{width:22px;color:var(--mute);font:400 16px 'Lilita One',sans-serif}
+.board li .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board li .d{font-size:13px;min-width:48px;text-align:right}
+.board li .s{font:400 18px 'Lilita One',sans-serif;min-width:52px;text-align:right}
+.board li.me{outline:2px solid var(--gold)}
+.endT{font:400 34px/1.05 'Lilita One',sans-serif;text-align:center;margin:10px 0 0}
+.endP{text-align:center;color:var(--mute);margin:0 0 6px}
+.row{display:flex;gap:8px}.row button{margin:0}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:8px;height:130px;margin-top:6px}
+.podium div{width:84px;border-radius:10px 10px 0 0;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding-top:6px;font-weight:800;color:#13203a;overflow:hidden}
+.podium div b{font:400 26px 'Lilita One',sans-serif}
+.podium div span{font-size:12px;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.watch{text-align:center;color:var(--mute);font-size:13px}
+/* bonus rounds */
+.bhead{text-align:center}
+.bhead .tag{display:inline-block;background:var(--gold);color:#3a2700;font:400 15px 'Lilita One',sans-serif;border-radius:99px;padding:2px 12px}
+.bhead h2{font:400 30px/1.1 'Lilita One',sans-serif;margin:6px 0 2px}
+.bhead p{margin:0;color:var(--mute);font-size:14px}
+.barea{position:relative;flex:1;min-height:200px;border-radius:16px;background:#22355e;border:3px solid #ffffff1a;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;cursor:pointer;touch-action:none;transition:background .08s}
+.barea .big{font:400 64px/1 'Lilita One',sans-serif;font-variant-numeric:tabular-nums}
+.barea .sub{font-weight:800;color:var(--mute);margin-top:8px;padding:0 10px}
+.barea canvas{position:absolute;inset:0;width:100%;height:100%}
+.barea canvas[hidden]{display:none}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.keys[hidden]{display:none}
+.keys button{margin:0;min-height:46px;font-size:22px;background:#22355e;color:var(--ink);box-shadow:0 3px 0 #0005}
+.keys button.go{background:var(--gold);color:#3a2700;box-shadow:0 3px 0 var(--golddk)}
+.board li .r{font-size:13px;color:var(--mute);font-weight:600;flex:1;text-align:right;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="top"><h1>Sure Thing</h1><span id="myScore"></span></div>
+<div class="stage"><div class="box" id="box">
+  <!-- question -->
+  <div class="scr" id="scrQ" hidden>
+    <div class="qhead"><span class="cat" id="qCat"></span><span id="qNum"></span><span class="tm" id="qTm"></span></div>
+    <div class="tbar"><i id="qTb"></i></div>
+    <div class="qtext" id="qText"></div>
+    <div class="ans" id="qAns"></div>
+    <div class="lbl">How sure are you? (win or lose this much)</div>
+    <div class="seg" id="qBet"></div>
+    <div class="lbl" id="qCrowdL"></div>
+    <div class="seg crowd" id="qCrowd"></div>
+    <button id="qLock">Lock it in</button>
+    <div class="watch" id="qWatch" hidden>You're watching this game. You'll be in the next one.</div>
+    <div class="locks" id="qLocks"></div>
+  </div>
+  <!-- reveal -->
+  <div class="scr" id="scrR" hidden>
+    <div class="qhead"><span class="cat" id="rCat"></span><span id="rNum"></span><span class="tm" id="rTm"></span></div>
+    <div class="qtext" id="rText"></div>
+    <div class="rans" id="rAns"></div>
+    <div class="crowdline" id="rCrowd"></div>
+    <div class="meline" id="rMe"><b></b><p></p></div>
+    <ol class="board" id="rBoard"></ol>
+  </div>
+  <!-- bonus round: play -->
+  <div class="scr" id="scrB" hidden>
+    <div class="bhead"><span class="tag">Bonus round</span><h2 id="bTitle"></h2><p id="bRule"></p></div>
+    <div class="barea" id="bArea"><canvas id="bCv" hidden></canvas><div class="big" id="bBig"></div><div class="sub" id="bSub"></div></div>
+    <div class="keys" id="bKeys" hidden></div>
+    <div class="locks" id="bLocks"></div>
+  </div>
+  <!-- bonus round: results -->
+  <div class="scr" id="scrBR" hidden>
+    <div class="qhead"><span class="cat">Bonus round</span><span id="brName"></span><span class="tm" id="brTm"></span></div>
+    <div class="qtext" id="brText"></div>
+    <ol class="board" id="brList"></ol>
+    <div class="lbl">Scores</div>
+    <ol class="board" id="brBoard"></ol>
+  </div>
+  <!-- final -->
+  <div class="scr" id="scrE" hidden>
+    <div class="endT" id="eT"></div>
+    <p class="endP" id="eP"></p>
+    <div class="podium" id="ePod"></div>
+    <ol class="board" id="eBoard"></ol>
+    <div class="row" style="margin-top:8px"><button id="btnAgain">Play again</button><button class="ghost" id="btnLobby">Lobby</button></div>
+  </div>
+  <div class="ov" id="ovLobby"><div class="card">
+    <h1>Sure Thing</h1>
+    <p>Trivia for 2 to 8 players. Pick your answer, then bet on it: the surer you are, the more you win, or lose. Guess how many players get it right for a bonus. Every 3 questions there's a quick bonus game.</p>
+    <label for="nm">Your name</label>
+    <input id="nm" maxlength="14" autocomplete="off" placeholder="Your name">
+    <div class="code"><span>Room <b id="code">----</b></span><button class="ghost sm" id="btnCopy">Copy invite link</button></div>
+    <div id="roster"></div>
+    <label>Questions</label>
+    <div class="seg" id="optN"></div>
+    <button id="btnStart" disabled>Start game</button>
+    <button class="ghost" id="btnSolo">Play solo</button>
+    <div class="status" id="st">Connecting…</div>
+    <form class="join" id="joinF"><input id="joinC" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Friend's code" aria-label="Friend's room code"><button class="ghost sm" type="submit">Join</button></form>
+  </div></div>
+</div></div>
+
+<script src="questions.js"></script>
+<script>
+{
+// ---------- constants & helpers ----------
+const ROUNDS=[5,10,15],QTIME=20,RTIME=9,MAXP=8,CROWD=150;
+const PCOL=['#ffcc33','#4fc3ff','#ff7ab6','#4cd07d','#c98bff','#ff9a3c','#4fe0c6','#ff5d6c'];
+const ACOL=['#ff8a5c','#4fc3ff','#9be15d','#c98bff'],ALET='ABCD';
+const BETS=[[1,'Hunch'],[2,'Pretty sure'],[3,'Sure thing!']];
+// bonus games every 3rd question: each phone times itself and shares only its result; the host ranks them
+const BON=[
+  {k:'clock',t:'Stop the clock',r:'Tap when you think the clock hits exactly 5.00. It hides after 2 seconds!',dur:11},
+  {k:'reflex',t:'Lightning reflex',r:'Tap the moment it turns green. Too soon and you\'re out!',dur:8},
+  {k:'count',t:'Quick count',r:'Dots flash for a moment. How many were there?',dur:11}];
+const INTRO=2000,CLOCK_T=5000,CLOCK_SEE=2000,CLOCK_MAX=9000,GREEN_MAX=1500,COUNT_SHOW=1600,COUNT_MAX=8600,BRTIME=7,BPTS=[150,100,50];
+const SOLO_T={clock:[50,200,500],reflex:[280,350,450],count:[0,2,5]}; // solo: how close you need to be for 150/100/50
+const Q=(window.QUESTIONS||[]).filter(q=>Array.isArray(q)&&q.length===6);
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const clean=s=>String(s??'').replace(/[^\p{L}\p{N} _.\-!?']/gu,'').slice(0,14);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rngOf=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const rid=n=>[...Array(n)].map(()=>ALPH[Math.random()*ALPH.length|0]).join('');
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const fmt=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
+// a player id that survives reloads in this tab, so a dropped phone keeps its seat
+const pid=(()=>{let v;try{v=sessionStorage.getItem('surething-pid')}catch(e){}if(!v){v=rid(8);try{sessionStorage.setItem('surething-pid',v)}catch(e){}}return v})();
+$('nm').value=clean(store.get('surething-name')||store.get('doodlerelay-name')||store.get('chompduel-name')||store.get('roadduel-name')||store.get('skyduel-name')||'');
+const myName=()=>clean($('nm').value)||'Player';
+$('nm').addEventListener('input',()=>{store.set('surething-name',$('nm').value);pres({n:myName()});refresh()});
+
+// ---------- room code ----------
+const okCode=c=>/^[A-Z0-9]{3,8}$/.test(c);
+let code=(location.hash.slice(1)||'').toUpperCase();
+if(!okCode(code)){code=rid(4);history.replaceState(null,'','#'+code)}
+$('code').textContent=code;
+const invite=()=>location.origin+location.pathname+'#'+code;
+$('btnCopy').onclick=async()=>{const b=$('btnCopy');try{await navigator.clipboard.writeText(invite());b.textContent='Copied!'}catch(e){b.textContent=invite()}setTimeout(()=>b.textContent='Copy invite link',2000)};
+$('joinF').onsubmit=e=>{e.preventDefault();const c=$('joinC').value.trim().toUpperCase();if(!okCode(c)){$('joinC').focus();return}location.hash=c};
+addEventListener('hashchange',()=>{const c=location.hash.slice(1).toUpperCase();if(okCode(c)&&c!==code)location.reload()});
+
+// ---------- relay: live presence plus a shared store (the game and the host's game state) ----------
+let S={},peers=[],online=false,solo=false,soloS={},loaded=false,dismissed='';
+function wsRoom(code,h){
+  let ws=null,myId='',mineP={},others=new Map(),tries=0,pend=[];
+  const send=()=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'p',p:mineP}))};
+  function open(){
+    ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+location.pathname.replace(/[^/]*$/,'')+'ws?room='+code);
+    ws.onopen=()=>{tries=0;h.status(true)};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+      if(m.t==='hello'){myId=m.id;others=new Map((m.peers||[]).map(p=>[p.id,p.p||{}]));
+        const st=m.store||{};const q=pend;pend=[];for(const s of q){const o=JSON.parse(s);if(o.k==='reset')for(const k in st)delete st[k];else st[o.k]=o.v;ws.send(s)}
+        h.storeAll(st);send()}
+      else if(m.t==='p'&&m.id)others.set(m.id,m.p||{});
+      else if(m.t==='left')others.delete(m.id);
+      else if(m.t==='s')h.store(m.k,m.v);
+      h.change([...others.values()])};
+    ws.onclose=()=>{others.clear();h.change([]);h.status(false);setTimeout(open,Math.min(8000,500*2**tries++))};
+  }
+  open();
+  return{presence(p){for(const k in p){if(p[k]===null)delete mineP[k];else mineP[k]=p[k]}send()},
+    put(k,v){const s=JSON.stringify(v===undefined?{t:'s',k}:{t:'s',k,v});if(ws&&ws.readyState===1&&myId)ws.send(s);else pend.push(s)}};
+}
+const room=wsRoom(code,{
+  status(ok){online=ok;refresh()},
+  change(ps){peers=ps;refresh()},
+  storeAll(st){if(solo)return;S=st;
+    // a fresh page doesn't drop you into a game that already finished
+    if(!loaded){loaded=true;const g=game(),s=state();if(g&&s&&s.ph==='end')dismissed=g.g}refresh()},
+  store(k,v){if(solo)return;if(k==='reset')S={};else S[k]=v;refresh()},
+});
+function pres(p){room.presence(p)}
+function put(k,v){const T=solo?soloS:S;if(k==='reset'){for(const x in T)delete T[x]}else T[k]=v;if(!solo)room.put(k,v);refresh()}
+let mSel=Math.max(0,ROUNDS.indexOf(+store.get('surething-rounds')));
+pres({n:myName(),pid,st:'lobby',cfg:{n:ROUNDS[mSel]}});
+
+// ---------- reading the game ----------
+const cache=new Map();
+const parse=s=>{if(typeof s!=='string')return null;if(cache.has(s))return cache.get(s);let v=null;try{v=JSON.parse(s)}catch(e){}cache.set(s,v);return v};
+const T=()=>solo?soloS:S;
+function game(){const g=parse(T().go);return g&&typeof g.g==='string'&&Array.isArray(g.ord)&&g.ord.length&&Array.isArray(g.qs)?g:null}
+function state(){const g=game(),s=parse(T().st);return g&&s&&s.g===g.g?s:null}
+function present(){const m=new Map();m.set(pid,{pid,n:myName(),me:true,p:null});if(!solo)for(const p of peers)if(typeof p.pid==='string'&&p.pid)m.set(p.pid,{pid:p.pid,n:clean(p.n)||'Friend',p});return[...m.values()].sort((a,b)=>a.pid<b.pid?-1:1)}
+const isHost=()=>solo||present()[0].pid===pid;
+const colOf=p=>{const g=game(),i=g?g.ord.findIndex(o=>o.pid===p):-1;return PCOL[(i<0?0:i)%PCOL.length]};
+const nameOf=p=>p===pid?'You':(game()?.ord.find(o=>o.pid===p)?.n||'Someone');
+// each question's four answers in a shuffled order that's the same on every phone (index 0 in the bank is the right one)
+function order(g,i){const r=rngOf((g.seed+i*7919)|0),a=[0,1,2,3];for(let k=3;k>0;k--){const j=r()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a}
+const bonusDue=(g,i)=>(i+1)%3===0&&i+1<g.n;
+// the same green delay and the same dots on every phone
+function bonSetup(b){const r=rngOf(b.seed);return{delay:1500+(r()*2500|0),n:15+(r()*31|0),r}}
+// a bonus result: a number (clock: ms when you tapped, reflex: reaction ms, count: your guess), -1 no answer, -2 tapped too soon
+let mb={id:'',v:undefined,done:false,typed:''},greenAt=0;
+function bonusOf(p,id){
+  if(p===pid)return mb.id===id&&mb.done?mb.v:undefined;
+  const bo=present().find(x=>x.pid===p)?.p?.bo;return bo&&bo.id===id&&Number.isFinite(+bo.v)?Math.round(+bo.v):undefined}
+function bonMetric(b,v){if(v==null||v<0)return null;const k=BON[b.k].k;return k==='clock'?Math.abs(v-CLOCK_T):k==='reflex'?v:Math.abs(v-bonSetup(b).n)}
+function bonSubmit(v){if(mb.done)return;mb.done=true;mb.v=v;if(!solo)pres({bo:{id:mb.id,v}});try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}}
+
+// ---------- my answer for the current question ----------
+let my={i:-1,c:-1,b:1,g:-1,lk:false},myG='';
+function sendAns(){if(!solo)pres({a:{i:my.i,c:my.c,b:my.b,g:my.g,lk:my.lk?1:0}})}
+function answerOf(p,i){
+  if(p===pid)return my.i===i?my:null;
+  const pp=present().find(x=>x.pid===p)?.p,a=pp?.a;return a&&+a.i===i?{c:clamp(+a.c,-1,3),b:clamp(+a.b|0,1,3),g:+a.g,lk:!!a.lk}:null}
+
+// ---------- the host runs the game: questions, reveals, scores ----------
+let seqSeen=-1,phT0=0;
+function newGame(ord,n){
+  const pool=Q.map((q,i)=>i);for(let k=pool.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[pool[k],pool[j]]=[pool[j],pool[k]]}
+  const g={g:rid(6),ord,n,qs:pool.slice(0,n),seed:(Math.random()*1e9)|0};
+  dismissed='';put('reset');put('go',JSON.stringify(g));putSt({g:g.g,seq:0,i:0,ph:'q',dur:QTIME,sc:{},res:null});
+}
+function putSt(s){s.seq=(s.seq|0)+1;put('st',JSON.stringify(s))}
+function hostTick(){
+  const g=game(),s=state();if(!g||!s||!isHost()||g.g===dismissed)return;
+  const t=performance.now()-phT0;
+  if(s.ph==='q'){
+    const here=new Set(present().map(p=>p.pid)),playing=g.ord.filter(o=>here.has(o.pid));
+    const allIn=playing.length>0&&playing.every(o=>answerOf(o.pid,s.i)?.lk);
+    if(t>=s.dur*1000||(allIn&&t>600))reveal(g,s);
+  }else if(s.ph==='rev'&&t>=s.dur*1000){
+    if(s.i+1>=g.n)putSt({...s,ph:'end',dur:0});
+    else if(bonusDue(g,s.i)){const nb=(s.i+1)/3-1,k=(g.seed+nb)%3;putSt({...s,ph:'bon',dur:BON[k].dur,res:null,bon:{id:rid(5),k,seed:(Math.random()*1e9)|0}})}
+    else putSt({...s,i:s.i+1,ph:'q',dur:QTIME,res:null});
+  }else if(s.ph==='bon'&&s.bon){
+    const here=new Set(present().map(p=>p.pid)),playing=g.ord.filter(o=>here.has(o.pid));
+    const allIn=playing.length>0&&playing.every(o=>bonusOf(o.pid,s.bon.id)!==undefined);
+    if(t>=s.dur*1000+1500||(allIn&&t>INTRO+300))scoreBonus(g,s);
+  }else if(s.ph==='bres'&&t>=s.dur*1000){
+    putSt({...s,i:s.i+1,ph:'q',dur:QTIME,res:null,bon:null});
+  }
+}
+function scoreBonus(g,s){
+  const vals={},m={},d={},sc={...s.sc},kind=BON[s.bon.k].k;
+  for(const o of g.ord){const v=bonusOf(o.pid,s.bon.id);if(v!==undefined)vals[o.pid]=v;const x=bonMetric(s.bon,v);if(x!=null)m[o.pid]=x}
+  for(const o of g.ord){let p=0;const x=m[o.pid];
+    if(x!=null){if(g.ord.length===1){const th=SOLO_T[kind];p=x<=th[0]?BPTS[0]:x<=th[1]?BPTS[1]:x<=th[2]?BPTS[2]:0}
+      else{const place=Object.values(m).filter(y=>y<x).length;p=BPTS[place]||0}} // ties share a place
+    d[o.pid]=[p,0];sc[o.pid]=(sc[o.pid]|0)+p}
+  putSt({...s,ph:'bres',dur:BRTIME,sc,res:{bon:s.bon,vals,d}});
+}
+function reveal(g,s){
+  const ans={},d={},sc={...s.sc};let ok=0;
+  for(const o of g.ord){const a=answerOf(o.pid,s.i);if(a&&a.c>=0){ans[o.pid]=[a.c,a.b,a.g];if(a.c===0)ok++}else if(a&&a.g>=0)ans[o.pid]=[-1,0,a.g]}
+  for(const o of g.ord){const a=ans[o.pid];let p=0,c=0;
+    if(a){if(a[0]===0)p=100*a[1];else if(a[0]>0)p=-100*a[1];if(a[2]===ok)c=CROWD}
+    d[o.pid]=[p,c];sc[o.pid]=(sc[o.pid]|0)+p+c}
+  putSt({...s,ph:'rev',dur:RTIME,sc,res:{i:s.i,ans,ok,d}});
+}
+
+// ---------- screens ----------
+let view='';
+function show(v){view=v;$('ovLobby').hidden=v!=='lobby';$('scrQ').hidden=v!=='q';$('scrR').hidden=v!=='rev';$('scrB').hidden=v!=='bon';$('scrBR').hidden=v!=='bres';$('scrE').hidden=v!=='end'}
+function refresh(){
+  let g=game();const s=state();
+  // a game nobody from is here any more is over
+  if(g&&!solo&&online&&!g.ord.some(o=>present().some(p=>p.pid===o.pid)))g=null;
+  if(!g||!s||g.g===dismissed){if(view!=='lobby'){show('lobby');pres({st:'lobby',a:null})}lobby();topScore(null);return}
+  if(s.seq!==seqSeen||g.g!==myG){seqSeen=s.seq;phT0=performance.now()}
+  if(my.i!==s.i||g.g!==myG){myG=g.g;my={i:s.i,c:-1,b:my.b||1,g:-1,lk:false};if(s.ph==='q')sendAns()}
+  if(view==='lobby')pres({st:'game'});
+  topScore(s);
+  if(s.ph==='q'){if(view!=='q')show('q');qScreen(g,s)}
+  else if(s.ph==='rev'){if(view!=='rev'){show('rev');try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}}rScreen(g,s)}
+  else if(s.ph==='bon'&&s.bon){if(view!=='bon'){show('bon');requestAnimationFrame(bFrame)}bScreen(g,s)}
+  else if(s.ph==='bres'&&s.res?.bon){if(view!=='bres')show('bres');brScreen(g,s)}
+  else{if(view!=='end')show('end');eScreen(g,s)}
+}
+function topScore(s){const g=game();$('myScore').replaceChildren();if(!s||!g||!g.ord.some(o=>o.pid===pid))return;const b=el('b',null,(s.sc[pid]|0)+' pts');b.style.color=colOf(pid);$('myScore').append(b)}
+function lobby(){
+  const ps=present(),host=ps[0],amHost=host.pid===pid,rs=$('roster');rs.replaceChildren();
+  ps.forEach((p,i)=>{const row=el('div','who'),a=el('span',null,p.n+(p.me?' (you)':''));a.style.color=i<MAXP?PCOL[i]:'var(--mute)';
+    row.append(a,el('i',null,i>=MAXP?'Watching':p.pid===host.pid?'Host':'Ready'));rs.append(row)});
+  // only the host picks how many questions; everyone else sees their pick
+  const hn=amHost?ROUNDS[mSel]:+host.p?.cfg?.n;const box=$('optN');box.replaceChildren();
+  ROUNDS.forEach((n,i)=>{const b=el('button',null,n+' questions');b.type='button';b.setAttribute('aria-pressed',n===hn);b.disabled=!amHost&&!solo;
+    b.onclick=()=>{mSel=i;store.set('surething-rounds',n);pres({cfg:{n}});lobby()};box.append(b)});
+  const n=Math.min(ps.length,MAXP);
+  $('btnStart').disabled=!(amHost&&n>=2);$('btnStart').textContent=amHost?'Start game ('+n+' player'+(n===1?'':'s')+')':'Start game';
+  $('st').textContent=!online?'Connecting…':n<2?'Send friends the invite link (2 to 8 players), or play solo':amHost?'Everyone here? Tap start!':'Waiting for '+host.n+' to start';
+}
+$('btnStart').onclick=()=>{const ps=present().slice(0,MAXP);if(ps.length<2||!isHost())return;newGame(ps.map(p=>({pid:p.pid,n:p.n})),ROUNDS[mSel])};
+$('btnSolo').onclick=()=>{solo=true;soloS={};newGame([{pid,n:myName()}],ROUNDS[mSel])};
+$('btnAgain').onclick=()=>{
+  if(solo){soloS={};newGame([{pid,n:myName()}],game().n);return}
+  if(!isHost())return;const ps=present().slice(0,MAXP);if(ps.length<2){$('eP').textContent='Need at least 2 players here to play again.';return}
+  newGame(ps.map(p=>({pid:p.pid,n:p.n})),game().n)};
+$('btnLobby').onclick=()=>{const g=game();dismissed=g?g.g:'';solo=false;refresh()};
+
+function qScreen(g,s){
+  const q=Q[g.qs[s.i]]||Q[0],ord=order(g,s.i),inGame=g.ord.some(o=>o.pid===pid),N=g.ord.length;
+  $('qCat').textContent=q[0];$('qNum').textContent='Question '+(s.i+1)+' of '+g.n;$('qText').textContent=q[1];
+  if($('qAns').dataset.k!==g.g+s.i){$('qAns').dataset.k=g.g+s.i;$('qAns').replaceChildren();
+    ord.forEach((ai,pos)=>{const b=el('button');b.type='button';const k=el('span','k',ALET[pos]);k.style.background=ACOL[pos];b.append(k,el('span',null,q[2+ai]));b.dataset.ai=ai;
+      b.onclick=()=>{if(my.lk||!inGame)return;my.c=ai;sendAns();qScreen(game(),state())};$('qAns').append(b)})}
+  [...$('qAns').children].forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.ai===my.c);b.disabled=my.lk||!inGame;b.classList.toggle('dim',my.lk&&+b.dataset.ai!==my.c)});
+  const bb=$('qBet');if(!bb.children.length)BETS.forEach(([v,t])=>{const b=el('button');b.type='button';b.append(document.createTextNode('×'+v+' '),el('small',null,t+' · ±'+v*100));b.dataset.v=v;b.onclick=()=>{if(my.lk)return;my.b=v;sendAns();qScreen(game(),state())};bb.append(b)});
+  [...bb.children].forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.v===my.b);b.disabled=my.lk||!inGame});
+  $('qCrowdL').textContent=N===1?'Will you get it right? (+'+CROWD+' if you call it)':'How many of the '+N+' players will get it right? (+'+CROWD+')';
+  const cb=$('qCrowd');if(cb.dataset.n!==String(N)){cb.dataset.n=N;cb.replaceChildren();for(let v=0;v<=N;v++){const b=el('button',null,N===1?(v?'Yes':'No'):String(v));b.type='button';b.dataset.v=v;b.onclick=()=>{if(my.lk)return;my.g=my.g===v?-1:v;sendAns();qScreen(game(),state())};cb.append(b)}}
+  [...cb.children].forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.v===my.g);b.disabled=my.lk||!inGame});
+  $('qLock').hidden=!inGame;$('qWatch').hidden=inGame;
+  $('qLock').disabled=my.lk||my.c<0;$('qLock').textContent=my.lk?'Locked in!':my.c<0?'Pick an answer':'Lock it in';
+  // who has locked in (not what they picked)
+  const lk=$('qLocks');lk.replaceChildren();const here=new Set(present().map(p=>p.pid));
+  for(const o of g.ord){const a=answerOf(o.pid,s.i),c=el('span','chip'+(a?.lk?' on':''));c.style.color=colOf(o.pid);c.style.opacity=here.has(o.pid)?1:0.4;c.append(el('span',null,(a?.lk?'✓ ':'')+(o.pid===pid?'You':o.n)));lk.append(c)}
+}
+$('qLock').onclick=()=>{if(my.c<0||my.lk)return;my.lk=true;sendAns();refresh()};
+
+function board(box,g,s,withDelta){
+  box.replaceChildren();const rows=g.ord.map(o=>({o,sc:s.sc[o.pid]|0,d:s.res?.d?.[o.pid]})).sort((a,b)=>b.sc-a.sc);
+  let place=0,last=null;rows.forEach((r,i)=>{if(r.sc!==last){place=i+1;last=r.sc}
+    const li=el('li',r.o.pid===pid?'me':'');li.append(el('span','pl',place+'.'));const nm=el('span','nm',r.o.pid===pid?'You':r.o.n);nm.style.color=colOf(r.o.pid);li.append(nm);
+    if(withDelta){const dv=r.d?r.d[0]+r.d[1]:0,d=el('span','d',dv?fmt(dv):'');d.style.color=dv>0?'var(--ok)':dv<0?'var(--bad)':'';li.append(d)}
+    li.append(el('span','s',String(r.sc)));box.append(li)});
+  return rows;
+}
+function rScreen(g,s){
+  const r=s.res||{ans:{},ok:0,d:{}},q=Q[g.qs[r.i]]||Q[0],ord=order(g,r.i),N=g.ord.length;
+  $('rCat').textContent=q[0];$('rNum').textContent='Question '+(r.i+1)+' of '+g.n;$('rText').textContent=q[1];
+  $('rTm').textContent=s.i+1>=g.n?'':Math.max(0,Math.ceil(s.dur-(performance.now()-phT0)/1000))+'';
+  const box=$('rAns');box.replaceChildren();
+  ord.forEach((ai,pos)=>{const row=el('div','rrow'+(ai===0?' right':'')),t=el('div','t'),k=el('span','k',ALET[pos]);k.style.background=ACOL[pos];
+    t.append(k,el('span',null,q[2+ai]));if(ai===0)t.append(el('em',null,'✓'));row.append(t);
+    const pk=el('div','pk');for(const o of g.ord){const a=r.ans[o.pid];if(a&&a[0]===ai){const c=el('span','chip',(o.pid===pid?'You':o.n)+' ×'+a[1]);c.style.color=colOf(o.pid);pk.append(c)}}
+    if(pk.children.length)row.append(pk);box.append(row)});
+  $('rCrowd').textContent=N===1?(r.ok?'You got it!':'Not this time.'):r.ok+' of '+N+' got it right';
+  const me=r.ans[pid],md=r.d[pid],line=$('rMe');
+  if(md){const tot=md[0]+md[1];line.querySelector('b').textContent=fmt(tot)||'0';line.querySelector('b').style.color=tot>0?'var(--ok)':tot<0?'var(--bad)':'var(--mute)';
+    const parts=[];if(!me||me[0]<0)parts.push('No answer, no bet.');else parts.push(me[0]===0?'Right! Your ×'+me[1]+' bet won '+md[0]+'.':'Wrong. Your ×'+me[1]+' bet cost '+(-md[0])+'.');
+    if(me&&me[2]>=0)parts.push(md[1]?'Crowd guess spot on: +'+CROWD+'!':'Crowd guess: you said '+(N===1?(me[2]?'yes':'no'):me[2])+'.');
+    line.querySelector('p').textContent=parts.join(' ');line.hidden=false}else line.hidden=true;
+  board($('rBoard'),g,s,true);
+}
+// ---------- bonus games ----------
+const inGame=()=>{const g=game();return!!g&&g.ord.some(o=>o.pid===pid)};
+function bScreen(g,s){
+  const b=s.bon,info=BON[b.k];
+  if(mb.id!==b.id){mb={id:b.id,v:undefined,done:!inGame(),typed:''};greenAt=0;
+    $('bTitle').textContent=info.t;$('bRule').textContent=inGame()?info.r:'You\'re watching this one.';
+    $('bCv').hidden=true;$('bCv').dataset.k='';$('bKeys').hidden=true;$('bArea').style.background='';$('bBig').style.opacity=1}
+  const lk=$('bLocks');lk.replaceChildren();const here=new Set(present().map(p=>p.pid));
+  for(const o of g.ord){const done=bonusOf(o.pid,b.id)!==undefined,c=el('span','chip'+(done?' on':''));c.style.color=colOf(o.pid);c.style.opacity=here.has(o.pid)?1:0.4;c.append(el('span',null,(done?'✓ ':'')+(o.pid===pid?'You':o.n)));lk.append(c)}
+}
+function drawDots(b){
+  const cv=$('bCv'),r=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);cv.width=r.width*dpr;cv.height=r.height*dpr;
+  const c=cv.getContext('2d'),{n,r:rnd}=bonSetup(b),W=cv.width,H=cv.height,pts=[],rad=Math.min(W,H)*0.035;
+  c.clearRect(0,0,W,H);
+  for(let i=0;i<n;i++){let x,y,ok=false;for(let t=0;t<60&&!ok;t++){x=rad*2+rnd()*(W-rad*4);y=rad*2+rnd()*(H-rad*4);ok=pts.every(([a,bb])=>Math.hypot(a-x,bb-y)>rad*2.6)}
+    pts.push([x,y]);c.fillStyle=ACOL[i%4];c.beginPath();c.arc(x,y,rad*(0.7+rnd()*0.5),0,7);c.fill()}
+}
+function bFrame(){
+  if(view!=='bon')return;requestAnimationFrame(bFrame);
+  const s=state();if(!s||s.ph!=='bon'||!s.bon||mb.id!==s.bon.id)return;
+  const b=s.bon,k=BON[b.k].k,t=performance.now()-phT0-INTRO,big=$('bBig'),sub=$('bSub'),area=$('bArea');
+  const watching=!inGame();
+  if(t<0){big.textContent=Math.ceil(-t/1000);sub.textContent=watching?'Watching':'Get ready…';return}
+  if(k==='clock'){
+    if(!mb.done&&t>=CLOCK_MAX)bonSubmit(-1);
+    if(mb.done&&!watching){big.style.opacity=1;big.textContent=mb.v>=0?(mb.v/1000).toFixed(2):'—';sub.textContent=mb.v>=0?((mb.v-CLOCK_T)/1000>=0?'+':'−')+(Math.abs(mb.v-CLOCK_T)/1000).toFixed(2)+'s off':'Too late!'}
+    else{const tt=Math.min(t,CLOCK_MAX);big.textContent=tt<CLOCK_SEE?(tt/1000).toFixed(2):'?.??';big.style.opacity=tt<CLOCK_SEE-500?1:tt<CLOCK_SEE?(CLOCK_SEE-tt)/500:0.5;sub.textContent=watching?'Watching':'Tap anywhere here to stop at 5.00'}
+  }else if(k==='reflex'){
+    const{delay}=bonSetup(b);
+    if(!mb.done&&greenAt&&performance.now()-greenAt>GREEN_MAX)bonSubmit(-1);
+    if(mb.done&&!watching){area.style.background=mb.v>=0?'#1f7a45':'#22355e';big.textContent=mb.v>=0?mb.v+' ms':mb.v===-2?'Too soon!':'Too slow!';sub.textContent=mb.v>=0?(mb.v<300?'Lightning!':'Got it'):'No points this time'}
+    else if(t<delay){area.style.background='#7a2232';big.textContent='Wait…';sub.textContent='for green'}
+    else{if(!greenAt)greenAt=performance.now();area.style.background='#1f9a55';big.textContent='TAP!';sub.textContent=''}
+  }else{
+    const cv=$('bCv');
+    if(t<COUNT_SHOW){if(cv.dataset.k!==b.id){cv.hidden=false;drawDots(b);cv.dataset.k=b.id}big.textContent='';sub.textContent=''}
+    else{cv.hidden=true;
+      if(!mb.done&&t>=COUNT_MAX)bonSubmit(mb.typed?+mb.typed:-1);
+      if(!watching&&!mb.done&&$('bKeys').hidden){$('bKeys').hidden=false}
+      if(mb.done)$('bKeys').hidden=true;
+      big.textContent=watching?'?':mb.done?(mb.v>=0?String(mb.v):'—'):(mb.typed||'?');
+      sub.textContent=watching?'Watching':mb.done?'Locked in':'How many dots? ('+Math.max(0,Math.ceil((COUNT_MAX-t)/1000))+')'}
+  }
+}
+$('bArea').addEventListener('pointerdown',e=>{
+  const s=state();if(view!=='bon'||!s?.bon||mb.done||mb.id!==s.bon.id||!inGame())return;e.preventDefault();
+  const k=BON[s.bon.k].k,t=performance.now()-phT0-INTRO;if(t<0)return;
+  if(k==='clock')bonSubmit(Math.round(t));
+  else if(k==='reflex')bonSubmit(greenAt?Math.round(performance.now()-greenAt):-2);
+});
+(()=>{const kb=$('bKeys');['1','2','3','4','5','6','7','8','9','⌫','0','✓'].forEach(x=>{const b=el('button',x==='✓'?'go':null,x);b.type='button';b.setAttribute('aria-label',x==='⌫'?'Delete':x==='✓'?'Lock in guess':x);
+  b.onclick=()=>{if(mb.done)return;if(x==='⌫')mb.typed=mb.typed.slice(0,-1);else if(x==='✓'){if(mb.typed)bonSubmit(+mb.typed)}else if(mb.typed.length<3)mb.typed=(mb.typed+x).replace(/^0+(?=\d)/,'')};kb.append(b)})})();
+function bonText(kind,v,n){
+  if(kind==='clock')return v>=0?(v/1000).toFixed(2)+'s · '+(Math.abs(v-CLOCK_T)/1000).toFixed(2)+' off':'No tap';
+  if(kind==='reflex')return v>=0?v+' ms':v===-2?'Too soon':'Too slow';
+  return v>=0?'Guessed '+v+(v===n?' · exact!':' · '+Math.abs(v-n)+' off'):'No guess'}
+function brScreen(g,s){
+  const b=s.res.bon,kind=BON[b.k].k,n=bonSetup(b).n;
+  $('brName').textContent=BON[b.k].t;
+  $('brText').textContent=kind==='clock'?'Target: exactly 5.00 seconds':kind==='reflex'?'Fastest tap wins':'There were '+n+' dots';
+  const box=$('brList');box.replaceChildren();
+  const rows=g.ord.map(o=>({o,p:s.res.d[o.pid]?.[0]|0,v:s.res.vals[o.pid],m:bonMetric(b,s.res.vals[o.pid])})).sort((a,b2)=>b2.p-a.p||(a.m??1e9)-(b2.m??1e9));
+  for(const r of rows){const li=el('li',r.o.pid===pid?'me':'');const nm=el('span','nm',r.o.pid===pid?'You':r.o.n);nm.style.color=colOf(r.o.pid);nm.style.flex='none';
+    const d=el('span','s',r.p?'+'+r.p:'0');d.style.color=r.p?'var(--ok)':'var(--mute)';li.append(nm,el('span','r',bonText(kind,r.v??-1,n)),d);box.append(li)}
+  board($('brBoard'),g,s,false);
+}
+function eScreen(g,s){
+  const rows=board($('eBoard'),g,s,false),top=rows[0],tie=rows.filter(r=>r.sc===top.sc);
+  $('eT').textContent=g.ord.length===1?'Final score: '+top.sc:tie.length>1?'It\'s a tie!':top.o.pid===pid?'You win!':top.o.n+' wins!';
+  $('eT').style.color=tie.length>1||g.ord.length===1?'var(--gold)':colOf(top.o.pid);
+  $('eP').textContent=g.n+' questions'+(g.ord.length>1?' · '+tie.map(r=>r.o.pid===pid?'You':r.o.n).join(' & ')+' with '+top.sc+' points':'');
+  const pod=$('ePod');pod.replaceChildren();if(g.ord.length>1){const h=[130,100,76];[1,0,2].forEach(k=>{const r=rows[k];if(!r)return;const d=el('div');d.style.height=h[k]+'px';d.style.background=colOf(r.o.pid);d.append(el('b',null,String(k+1)),el('span',null,r.o.pid===pid?'You':r.o.n));pod.append(d)})}
+  pod.hidden=g.ord.length===1;
+  $('btnAgain').disabled=!(solo||isHost());$('btnAgain').textContent=solo||isHost()?'Play again':'Host restarts';
+}
+
+// ---------- loop ----------
+function tick(){
+  const g=game(),s=state();
+  if(g&&s&&g.g!==dismissed){
+    if(isHost())hostTick();
+    if(s.ph==='q'&&view==='q'){const left=Math.max(0,s.dur-(performance.now()-phT0)/1000);$('qTm').textContent=Math.ceil(left);$('qTm').style.color=left<=5?'var(--bad)':'';$('qTb').style.transform='scaleX('+clamp(left/s.dur,0,1)+')'}
+    if(s.ph==='rev'&&view==='rev')$('rTm').textContent=s.i+1>=g.n?'':(bonusDue(g,s.i)?'Bonus in ':'Next in ')+Math.max(0,Math.ceil(s.dur-(performance.now()-phT0)/1000));
+    if(s.ph==='bres'&&view==='bres')$('brTm').textContent='Next in '+Math.max(0,Math.ceil(s.dur-(performance.now()-phT0)/1000));
+  }
+}
+setInterval(tick,200);
+setInterval(()=>{if(view==='lobby'||view==='q'||view==='bon')refresh()},700);
+refresh();
+}
+</script>
+<script>
+// No page zoom at all: games are all taps, and a zoomed page breaks the layout.
+// iPhone Safari ignores user-scalable=no, so block pinch, double-tap, trackpad pinch and ctrl +/- here too.
+(()=>{const no=e=>e.preventDefault(),o={passive:false};
+for(const ev of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,no,o);
+document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},o);
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},o);
+let last=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-last<350&&!e.target.closest('input,textarea,button,select,a,label'))e.preventDefault();last=n},o);
+addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},o);
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))e.preventDefault()});})();
+</script>
+</body>
+</html>

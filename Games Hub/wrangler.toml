@@ -1,0 +1,8 @@
+# Static page only: the games grid at paulmercur.io/games
+name = "games-hub"
+compatibility_date = "2026-11-01"
+routes = [{ pattern = "paulmercur.io/games*", zone_name = "paulmercur.io" }]
+
+[assets]
+directory = "./public"
+html_handling = "auto-trailing-slash"

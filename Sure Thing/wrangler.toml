@@ -1,0 +1,17 @@
+name = "sure-thing"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+routes = [{ pattern = "paulmercur.io/surething*", zone_name = "paulmercur.io" }]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/", "/surething/ws"]
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

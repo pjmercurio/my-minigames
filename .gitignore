@@ -1,0 +1,9 @@
+# installed packages and Cloudflare's local build/dev files (recreated by npm install / wrangler)
+node_modules/
+.wrangler/
+# secrets for local dev, if any are ever added
+.dev.vars
+.env
+.env.*
+# macOS
+.DS_Store

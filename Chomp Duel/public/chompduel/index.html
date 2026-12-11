@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Chomp Duel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{touch-action:manipulation}
+
+/* VOICE: playful arcade duel, two friends trash-talking (sister game to Sky Duel and Road Duel)
+   IDEA: a pocket handheld cabinet with a candy-coloured maze inside
+   PICTURE: the live game canvas itself, two little chomper monsters hunting each other
+   COLOUR and TYPE: deep plum housing, lavender maze walls, each player's own chosen colour; Lilita One + Nunito
+   LAYOUT: scoreboard strip, tall canvas, overlay cards for lobby/customizer/results */
+:root{color-scheme:dark;--bg:#1d1330;--panel:#2a1d45;--ink:#fff6e6;--mute:#c9b8e8;--me:#ffc23d;--op:#4fe0c6;--hot:#ff5d73}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.bar{width:100%;max-width:520px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:10px 14px 8px}
+.pl{display:flex;flex-direction:column;line-height:1.1}
+.pl.r{text-align:right;align-items:flex-end}
+.pl b{font:400 15px 'Lilita One',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pl span{font:400 28px 'Lilita One',sans-serif}
+.pl small{font-size:13px;color:var(--mute);min-height:15px}
+.me b,.me span{color:var(--me)}.op b,.op span{color:var(--op)}
+.vs{font:400 18px 'Lilita One',sans-serif;color:var(--mute)}
+.stage{position:relative;flex:1;width:100%;display:flex;justify-content:center;align-items:flex-start;padding:0 10px 10px;min-height:0}
+.box{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;border-radius:18px;overflow:hidden;box-shadow:0 0 0 4px #3b2a60,0 18px 40px #0008}
+html,body,button,input,.ov{touch-action:manipulation}body{-webkit-touch-callout:none}
+canvas{display:block}
+#cv{width:100%;height:100%;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;align-items:flex-start;overflow-y:auto;justify-content:center;padding:18px;background:#1d133088;transition:opacity .2s}
+.ov[hidden]{display:none}
+.card{margin:auto;background:var(--panel);border-radius:16px;padding:20px 18px;width:100%;max-width:300px;text-align:center;box-shadow:0 10px 30px #0007;border:2px solid #4a3775}
+.card h1{font:400 38px/1.05 'Lilita One',sans-serif;margin:0 0 4px;color:var(--me);text-shadow:0 3px 0 #b5520f}
+.card h2{font:400 28px/1.1 'Lilita One',sans-serif;margin:0 0 6px}
+.card p{margin:6px 0 12px;color:var(--mute);font-size:15px}
+label,.lbl{display:block;text-align:left;font-size:13px;color:var(--mute);margin-bottom:4px}
+input{width:100%;font:800 16px Nunito,sans-serif;padding:11px 12px;border-radius:10px;border:2px solid #4a3775;background:#1d1330;color:var(--ink);margin-bottom:12px}
+input:focus,button:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+button{font:400 20px 'Lilita One',sans-serif;min-height:48px;width:100%;border:0;border-radius:12px;background:var(--me);color:#3a1d00;box-shadow:0 4px 0 #b5520f;cursor:pointer;margin-top:6px}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #b5520f}
+button.ghost{background:transparent;color:var(--mute);box-shadow:none;border:2px solid #4a3775;font-size:16px}
+button:disabled{opacity:.5}
+.who{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:14px;padding:8px 10px;border-radius:10px;background:#1d1330;margin:4px 0}
+.who i{font-style:normal;color:var(--mute);font-weight:600}
+.status{font-size:13px;color:var(--mute);margin-top:10px;min-height:18px}
+.code{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#1d1330;border-radius:10px;padding:6px 6px 6px 12px;margin-bottom:10px;font-size:14px;color:var(--mute)}
+.code b{font:400 22px 'Lilita One',sans-serif;color:var(--ink);letter-spacing:.06em;margin-left:4px}
+button.sm{width:auto;min-height:44px;margin:0;padding:0 12px;font-size:14px}
+.join{display:flex;gap:8px;margin-top:12px}.join input{margin:0;text-transform:uppercase}
+.me-row{display:flex;align-items:center;gap:10px;background:#1d1330;border-radius:12px;padding:6px 8px;margin-bottom:10px}
+.me-row canvas{width:56px;height:56px;flex:none}
+.me-row button{margin:0;flex:1}
+.opts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.opts button{width:auto;min-height:40px;margin:0;padding:0 10px;font:800 14px Nunito,sans-serif;background:#1d1330;color:var(--ink);box-shadow:none;border:2px solid #4a3775;flex:1 0 auto}
+.opts button[aria-pressed=true]{border-color:var(--me);color:var(--me)}
+.opts.sw button{flex:0 0 auto;width:40px;padding:0;border-radius:50%;border-width:3px}
+.opts.sw button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--me)}
+#pv{width:120px;height:120px;margin:0 auto 8px}
+.big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 96px 'Lilita One',sans-serif;color:#fff;text-shadow:0 6px 0 #0006;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.ov{transition:none}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="pl me"><b id="nMe">You</b><span id="sMe">–</span><small id="mMe"></small></div>
+  <div class="vs">VS</div>
+  <div class="pl op r"><b id="nOp">Waiting…</b><span id="sOp">–</span><small id="mOp"></small></div>
+</div>
+<div class="stage"><div class="box" id="box">
+  <canvas id="cv" width="360" height="640" aria-label="Maze: swipe to change direction"></canvas>
+  <div class="big" id="cd"></div>
+  <div class="ov" id="ovLobby"><div class="card">
+    <h1>Chomp Duel</h1>
+    <p>Swipe to steer through the maze. Eat dots and fruit to grow. Bigger chomper? Hunt your rival. Smaller? Run! A chomp wins the round, then it's on to a new level. From level 2, Spooks roam: sneak into their box and flip the switch to set them on your rival.</p>
+    <label for="nm">Your name</label>
+    <input id="nm" maxlength="14" autocomplete="off" placeholder="Your name">
+    <div class="me-row"><canvas id="mini" width="112" height="112" aria-hidden="true"></canvas><button class="ghost" id="btnLook">Customize chomper</button></div>
+    <div class="code"><span>Room <b id="code">----</b></span><button class="ghost sm" id="btnCopy">Copy invite link</button></div>
+    <div id="roster"></div>
+    <span class="lbl">Match length</span><div class="opts" id="optM"></div>
+    <button id="btnReady">I'm ready</button>
+    <button class="ghost" id="btnSolo">Practice vs bot</button>
+    <div class="status" id="st">Connecting…</div>
+    <form class="join" id="joinF"><input id="joinC" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Friend's code" aria-label="Friend's room code"><button class="ghost sm" type="submit">Join</button></form>
+  </div></div>
+  <div class="ov" id="ovLook" hidden><div class="card">
+    <h2>Your chomper</h2>
+    <canvas id="pv" width="240" height="240" aria-label="Preview of your chomper"></canvas>
+    <span class="lbl">Colour</span><div class="opts sw" id="optC"></div>
+    <span class="lbl">Eyes</span><div class="opts" id="optE"></div>
+    <span class="lbl">Hat &amp; extras</span><div class="opts" id="optH"></div>
+    <span class="lbl">Face</span><div class="opts" id="optX"></div>
+    <button id="btnLookDone">Done</button>
+  </div></div>
+  <div class="ov" id="ovEnd" hidden><div class="card">
+    <h2 id="endT">You win!</h2>
+    <p id="endP"></p>
+    <button id="btnAgain">Rematch</button>
+    <button class="ghost" id="btnLobby">Back to lobby</button>
+  </div></div>
+</div></div>
+
+<script>
+{
+// ---------- constants & helpers ----------
+// The maze is COLS x ROWS tiles of TS px, drawn below an HUD strip of OY px. Positions are in tile units.
+const BOOST=4*60,FREEZE=90,W=360,H=640,COLS=15,ROWS=23,TS=24,OY=84,ROUND=80*60,WAVE=20*60,SPD=0.11,GSPD=0.082,FRUIT_PTS=8;
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]]; // up right down left
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d');
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const rngOf=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const clean=s=>String(s??'').replace(/[^\p{L}\p{N} _.\-!?']/gu,'').slice(0,14);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const packBits=a=>{let s='';for(let i=0;i<a.length;i+=6){let v=0;for(let j=0;j<6;j++)if(a[i+j])v|=1<<j;s+=B64[v]}return s};
+const unpackBits=(s,n)=>{const a=new Uint8Array(n);for(let i=0;i<s.length;i++){const v=B64.indexOf(s[i]);if(v<0)continue;for(let j=0;j<6;j++)if(v>>j&1&&i*6+j<n)a[i*6+j]=1}return a};
+
+// ---------- levels: each round is a new level with its own theme and maze shape ----------
+const THEMES=[
+  {name:'Candy Garden',floor:'#160f26',wall:'#5a4595',top:'#7a62bd',dot:'#ffe28a',shape:'maze'},
+  {name:'Frosty Caves',floor:'#0d1828',wall:'#3a78b0',top:'#9bd6f7',dot:'#ffffff',shape:'corridors'},
+  {name:'Lava Lair',floor:'#1d0a0a',wall:'#8a2a1b',top:'#e4682f',dot:'#ffd27a',shape:'open'},
+  {name:'Jungle Ruins',floor:'#0d1c10',wall:'#2e6a37',top:'#62a95f',dot:'#f4ff9e',shape:'rooms'},
+  {name:'Neon Grid',floor:'#0a0a19',wall:'#3a1d6e',top:'#ff4fd8',dot:'#3fe0ff',shape:'pillars'},
+  {name:'Haunted Hall',floor:'#131017',wall:'#48425a',top:'#8f86a6',dot:'#c9ffb0',shape:'twisty'},
+];
+// the Spook box (from level 2): walls around a 3x3 room in the middle, a gate on top, the switch in the centre
+const PEN={gate:[7,9],sw:[7,11],spots:[[6,10],[8,10],[6,12],[8,12]],inner:(x,y)=>x>=6&&x<=8&&y>=10&&y<=12};
+const RING=[];for(let x=4;x<=10;x++){RING.push([x,8],[x,14])}for(let y=9;y<=13;y++){RING.push([4,y],[10,y])}
+const MATCH=[1,3,5,7],MATCH_NAMES=['1 round','Best of 3','Best of 5','Best of 7'];
+
+// ---------- looks ----------
+const COLORS=['#ffc23d','#4fe0c6','#ff7ab6','#b48cff','#ff5d5d','#7ad35a','#5aa9ff','#ff9a3c'];
+const COLOR_NAMES=['Gold','Mint','Pink','Grape','Cherry','Lime','Sky','Tangerine'];
+const EYES=['Round','Sleepy','Angry','Shades','Starry','Cyclops','Wink'];
+const HATS=['None','Cap','Crown','Bow','Party','Horns','Flower','Halo','Headphones'];
+const FACES=['None','Blush','Freckles','Mustache'];
+const okLook=l=>({c:clamp(+l?.c|0,0,COLORS.length-1),e:clamp(+l?.e|0,0,EYES.length-1),h:clamp(+l?.h|0,0,HATS.length-1),x:clamp(+l?.x|0,0,FACES.length-1)});
+let look=okLook((()=>{try{return JSON.parse(store.get('chompduel-look')||'{}')}catch(e){return{}}})());
+const shade=(hex,k)=>{const n=parseInt(hex.slice(1),16);const r=(n>>16)*(1-k)|0,g=(n>>8&255)*(1-k)|0,b=(n&255)*(1-k)|0;return'rgb('+r+','+g+','+b+')'};
+
+// ---------- local state ----------
+let room=null,peers=[],round=0,mode='lobby'; // lobby | count | play | done | between | end
+let solo=false,seed=1,L=0,theme=THEMES[0],hasPen=false,maze=null,dots=[],dotAt=null,mine=null,theirs=null,fruits=[],f=0,cdEnd=0,lastPres=0,wave=0;
+let me=null,bot=null,opp={x:13,y:11,face:-1,sz:0,inv:0},meStart=[1,11],oppStart=[13,11],isHost=true;
+let power=new Set(),boost=0,frozen=0,dotsEaten=0,fruitPts=0,lost=0,myFruit=[],oppFruit=[],inv=0,shake=0,doneT=0,betweenT=0,result='',matchOver=false,lastE='';
+let matchLen=1,wins=[0,0],matchSeed=0,mSel=Math.max(0,MATCH.indexOf(+store.get('chompduel-match'))),mSeq=0;
+let ghosts=[],ghostsRx=[],turnOwner='',turnUntil=0,swReady=0,swN=0,lastOppSw=0,outBy='';
+let confetti=[],banner=null,pops=[];
+$('nm').value=clean(store.get('chompduel-name')||store.get('roadduel-name')||store.get('skyduel-name')||'');
+const myName=()=>clean($('nm').value)||'Player';
+$('nm').addEventListener('input',()=>{store.set('chompduel-name',$('nm').value);pres({n:myName()});hud()});
+
+// ---------- room code ----------
+const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const okCode=c=>/^[A-Z0-9]{3,8}$/.test(c);
+let code=(location.hash.slice(1)||'').toUpperCase();
+if(!okCode(code)){code=[...Array(4)].map(()=>ALPH[Math.random()*ALPH.length|0]).join('');history.replaceState(null,'','#'+code)}
+$('code').textContent=code;
+const invite=()=>location.origin+location.pathname+'#'+code;
+$('btnCopy').onclick=async()=>{const b=$('btnCopy');try{await navigator.clipboard.writeText(invite());b.textContent='Copied!'}catch(e){b.textContent=invite()}setTimeout(()=>b.textContent='Copy invite link',2000)};
+$('joinF').onsubmit=e=>{e.preventDefault();const c=$('joinC').value.trim().toUpperCase();if(!okCode(c)){$('joinC').focus();return}location.hash=c};
+addEventListener('hashchange',()=>{const c=location.hash.slice(1).toUpperCase();if(okCode(c)&&c!==code)location.reload()});
+
+// ---------- relay connection (one WebSocket to the Worker's room) ----------
+function wsRoom(code,onChange,onStatus){
+  let ws=null,myId='',mineP={},others=new Map(),tries=0;
+  const snap=()=>[{peer:myId||'~',sameTab:true,presence:mineP},...[...others].map(([peer,presence])=>({peer,sameTab:false,presence}))];
+  const send=()=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'p',p:mineP}))};
+  function open(){
+    ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+location.pathname.replace(/[^/]*$/,'')+'ws?room='+code);
+    ws.onopen=()=>{tries=0;onStatus(true)};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+      if(m.t==='hello'){myId=m.id;others=new Map((m.peers||[]).map(p=>[p.id,p.p||{}]));send()}
+      else if(m.t==='p'&&m.id)others.set(m.id,m.p||{});
+      else if(m.t==='left')others.delete(m.id);
+      onChange(snap())};
+    ws.onclose=()=>{others.clear();onChange(snap());onStatus(false);setTimeout(open,Math.min(8000,500*2**tries++))};
+  }
+  open();
+  return{presence(p){for(const k in p){if(p[k]===null)delete mineP[k];else mineP[k]=p[k]}send()}};
+}
+function pres(p){if(room)room.presence(p)}
+let online=false;
+room=wsRoom(code,ps=>{peers=ps;sync()},ok=>{online=ok;if(!ok&&mode==='lobby')$('st').textContent='Connecting…';sync()});
+pres({n:myName(),st:'lobby',r:0,lk:look,ms:{i:mSel,n:0}});
+
+// ---------- who's playing ----------
+function players(){
+  const v=peers.slice().sort((a,b)=>a.peer<b.peer?-1:1);
+  const meP=v.find(p=>p.sameTab),others=v.filter(p=>!p.sameTab);
+  const o=others.find(p=>p.presence.st&&p.presence.st!=='lobby')||others[0]||null;
+  return{opp:o,host:meP&&o?meP.peer<o.peer:true};
+}
+const oppName=()=>solo?'Chompbot':clean(players().opp?.presence.n)||'Your friend';
+// if both picked the same colour, show the rival in the next colour along so you can tell them apart
+const oppLook=()=>{const l=solo&&bot?bot.look:okLook(players().opp?.presence.lk);return l.c===look.c?{...l,c:(l.c+1)%COLORS.length}:l};
+let myReady=false;
+function sync(){
+  const{opp:o,host}=players();const op=o?.presence||{};
+  const rs=$('roster');rs.replaceChildren();
+  if(o){const row=document.createElement('div');row.className='who';const a=document.createElement('span');a.textContent=clean(op.n)||'Friend';a.style.color=COLORS[okLook(op.lk).c];const b=document.createElement('i');b.textContent=op.st==='ready'?'Ready!':op.st&&op.st!=='lobby'?'In a match':'Not ready';row.append(a,b);rs.append(row)}
+  if(mode==='lobby')$('st').textContent=!online?'Connecting…':!o?'Send your friend the invite link, or have them enter code '+code:myReady?(op.st==='ready'?'Starting…':'Waiting for '+(clean(op.n)||'your friend')+' to tap ready'):'Your friend is here. Tap ready!';
+  // match length: the latest pick by either player wins (ties go to the host)
+  const om=op.ms;if(om&&(+om.n>mSeq||(+om.n===mSeq&&!host&&(+om.i|0)!==mSel))){mSel=clamp(+om.i|0,0,MATCH.length-1);mSeq=+om.n;renderMatch()}
+  if(myReady&&o&&(mode==='lobby'||mode==='end')){
+    if(host&&op.st==='ready'){const nr=Math.max(round,+op.r||0)+1,sd=(Math.random()*1e9)|0;matchLen=MATCH[mSel];wins=[0,0];matchSeed=sd;pres({go:{r:nr,s:sd,L:0,n:matchLen,w:[0,0]}});begin(nr,sd,0,true)}
+    else if(!host&&op.go&&+op.go.r>round&&+op.go.L===0&&(op.st==='play'||op.st==='ready'))fromGo(op.go);
+  }
+  // next level: the host starts it and the guest follows (the host's tally is the one that counts)
+  if(!solo&&!host&&op.go&&+op.go.r>round&&+op.go.L>0&&mode!=='lobby'&&mode!=='end')fromGo(op.go);
+  if(!solo&&o&&+op.r===round&&mode!=='lobby'&&mode!=='end')readOpp(op);
+  resolve(o);
+  hud();
+}
+function fromGo(g){matchLen=MATCH.includes(+g.n)?+g.n:1;matchSeed=+g.s|0;const w=Array.isArray(g.w)?g.w:[0,0];wins=[+w[1]||0,+w[0]||0];begin(+g.r,+g.s|0,clamp(+g.L|0,0,99),false)}
+$('btnReady').onclick=()=>{myReady=!myReady;solo=false;$('btnReady').textContent=myReady?'Not ready':'I\'m ready';pres({n:myName(),st:myReady?'ready':'lobby',r:round,lk:look});sync()};
+const soloMatch=()=>{solo=true;myReady=false;$('btnReady').textContent='I\'m ready';pres({st:'lobby'});matchLen=MATCH[mSel];wins=[0,0];matchSeed=(Math.random()*1e9)|0;begin(round+1,matchSeed,0,true)};
+$('btnSolo').onclick=soloMatch;
+$('btnAgain').onclick=()=>{if(solo){soloMatch();return}myReady=true;pres({st:'ready',r:round,res:null});$('endP').textContent='Waiting for '+oppName()+'…';$('btnAgain').disabled=true;sync()};
+$('btnLobby').onclick=()=>{myReady=false;solo=false;mode='lobby';$('btnReady').textContent='I\'m ready';pres({st:'lobby',res:null});$('ovEnd').hidden=true;$('ovLobby').hidden=false;sync()};
+function renderMatch(){const box=$('optM');box.replaceChildren();MATCH_NAMES.forEach((nm,i)=>{const b=document.createElement('button');b.type='button';b.textContent=nm;b.setAttribute('aria-pressed',i===mSel);
+  b.onclick=()=>{const op=players().opp?.presence;mSeq=Math.max(mSeq,+op?.ms?.n||0)+1;mSel=i;store.set('chompduel-match',MATCH[i]);pres({ms:{i,n:mSeq}});renderMatch()};box.append(b)})}
+
+// ---------- customizer ----------
+function buildOpts(){
+  const mk=(box,list,key,sw)=>{box.replaceChildren();list.forEach((nm,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',look[key]===i);b.setAttribute('aria-label',nm);
+    if(sw){b.style.background=COLORS[i];b.style.borderColor=look[key]===i?'#fff':shade(COLORS[i],0.4)}else b.textContent=nm;
+    b.onclick=()=>{look={...look,[key]:i};store.set('chompduel-look',JSON.stringify(look));pres({lk:look});buildOpts();hud()};box.append(b)})};
+  mk($('optC'),COLOR_NAMES,'c',true);mk($('optE'),EYES,'e');mk($('optH'),HATS,'h');mk($('optX'),FACES,'x');
+}
+$('btnLook').onclick=()=>{buildOpts();$('ovLobby').hidden=true;$('ovLook').hidden=false};
+$('btnLookDone').onclick=()=>{$('ovLook').hidden=true;$('ovLobby').hidden=false};
+
+// ---------- the maze (same seed and level on both phones = same maze, dots and fruit) ----------
+// Carve the left half, mirror it so both starts are fair, then open escape routes. Each level's shape changes how.
+function genMaze(r,shape,pen){
+  const g=[...Array(ROWS)].map(()=>Array(COLS).fill(1));
+  const set=(x,y,v)=>{g[y][x]=v;g[y][COLS-1-x]=v};
+  const link=(x,y)=>(x%2===0&&y%2===1)||(x%2===1&&y%2===0);
+  if(shape==='pillars'){
+    for(let y=1;y<ROWS-1;y++)for(let x=1;x<=7;x++)if(!(x%2===0&&y%2===0))set(x,y,0);
+    for(let y=1;y<ROWS-1;y++)for(let x=1;x<=7;x++)if(link(x,y)&&r()<0.3)set(x,y,1);
+  }else{
+    const hb=shape==='corridors'?0.8:shape==='twisty'?-0.6:0;
+    const seen=new Set(['1,1']),stack=[[1,1]];set(1,1,0);
+    while(stack.length){const[x,y]=stack[stack.length-1];
+      let nb=[[2,0],[-2,0],[0,2],[0,-2]].map(([dx,dy])=>[x+dx,y+dy,dx,dy]).filter(([nx,ny])=>nx>=1&&nx<=7&&ny>=1&&ny<=ROWS-2&&!seen.has(nx+','+ny));
+      if(!nb.length){stack.pop();continue}
+      const hz=nb.filter(n=>n[2]!==0),vt=nb.filter(n=>n[3]!==0);
+      if(hb>0&&hz.length&&r()<hb)nb=hz;else if(hb<0&&vt.length&&r()<-hb)nb=vt;
+      const[nx,ny,dx,dy]=nb[r()*nb.length|0];set(x+dx/2,y+dy/2,0);set(nx,ny,0);seen.add(nx+','+ny);stack.push([nx,ny])}
+    for(let y=1;y<ROWS-1;y+=2)for(let x=1;x<=7;x+=2){
+      if(DIRS.filter(([dx,dy])=>g[y+dy][x+dx]===0).length<=1){const opts=DIRS.filter(([dx,dy])=>g[y+dy][x+dx]===1&&x+2*dx>=1&&x+2*dx<=COLS-2&&y+2*dy>=1&&y+2*dy<=ROWS-2);if(opts.length){const[dx,dy]=opts[r()*opts.length|0];set(x+dx,y+dy,0)}}}
+    const loops={maze:0.12,corridors:0.08,open:0.36,rooms:0.1,twisty:0.18}[shape]??0.12;
+    for(let y=1;y<ROWS-1;y++)for(let x=1;x<=7;x++)if(g[y][x]===1&&link(x,y)&&r()<loops)set(x,y,0);
+    if(shape==='rooms')for(let k=0;k<2;k++){const rx=1+(r()*4|0),ry=2+(r()*(ROWS-6)|0);for(let y=ry;y<ry+3;y++)for(let x=rx;x<rx+3&&x<=7;x++)set(x,y,0)}
+  }
+  if(pen){
+    for(const[x,y]of RING)set(x,y,0);
+    for(let y=9;y<=13;y++)for(let x=5;x<=9;x++)set(x,y,1);
+    for(let y=10;y<=12;y++)for(let x=6;x<=8;x++)set(x,y,0);
+    set(7,9,0);
+  }
+  set(1,11,0);
+  // anything you can't reach from the start becomes wall
+  const seen=new Uint8Array(COLS*ROWS),q=[1+11*COLS];seen[q[0]]=1;
+  for(let i=0;i<q.length;i++){const c=q[i],x=c%COLS,y=c/COLS|0;for(const[dx,dy]of DIRS){const nx=x+dx,ny=y+dy,k=nx+ny*COLS;if(nx>=0&&nx<COLS&&ny>=0&&ny<ROWS&&g[ny][nx]===0&&!seen[k]){seen[k]=1;q.push(k)}}}
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(g[y][x]===0&&!seen[x+y*COLS])g[y][x]=1;
+  return g;
+}
+const open=(x,y)=>y>=0&&y<ROWS&&x>=0&&x<COLS&&maze[y][x]===0;
+function build(s,lv){
+  theme=THEMES[lv%THEMES.length];hasPen=lv>=1;
+  const r=rngOf((s+lv*7919)|0);maze=genMaze(r,theme.shape,hasPen);
+  dots=[];dotAt=[...Array(ROWS)].map(()=>Array(COLS).fill(-1));
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    if(maze[y][x]!==0||((x===1||x===13)&&y===11))continue;
+    if(hasPen&&(PEN.inner(x,y)||(x===7&&y===9)))continue;
+    dotAt[y][x]=dots.length;dots.push([x,y])}
+  mine=new Uint8Array(dots.length);theirs=new Uint8Array(dots.length);
+  fruits=[];for(let k=0;k<6;k++){const[x,y]=dots[r()*dots.length|0];fruits.push({x,y,t:420+k*700+(r()*200|0),kind:k%4})}
+  // speed dots: two on the left, mirrored on the right
+  power=new Set();const left=dots.map((d,i)=>i).filter(i=>dots[i][0]<6);
+  for(let k=0;k<2&&left.length;k++){const i=left.splice(r()*left.length|0,1)[0],[x,y]=dots[i];power.add(i);const j=dotAt[y][COLS-1-x];if(j>=0)power.add(j)}
+  ghosts=[];ghostsRx=[];
+  if(hasPen){const n=Math.min(4,lv+1);for(let i=0;i<n;i++){const[x,y]=PEN.spots[i];ghosts.push({x,y,dir:-1,want:-1,face:1,st:'pen',rel:180+i*240,tgt:null})}}
+}
+const gone=i=>mine[i]||theirs[i];
+const fruitLive=(fr,i)=>f>=fr.t&&f<fr.t+600&&!myFruit.includes(i)&&!oppFruit.includes(i);
+
+// ---------- movement on the grid ----------
+function ent(x,y,face){return{x,y,dir:-1,want:-1,face}}
+const atCenter=e=>Math.abs(e.x-Math.round(e.x))<1e-6&&Math.abs(e.y-Math.round(e.y))<1e-6;
+function move(e,spd){
+  let rem=spd;
+  for(let guard=0;guard<4&&rem>1e-9;guard++){
+    const tx=Math.round(e.x),ty=Math.round(e.y),atC=Math.abs(e.x-tx)<1e-6&&Math.abs(e.y-ty)<1e-6;
+    if(e.dir>=0&&e.want>=0&&e.want===(e.dir+2)%4)e.dir=e.want; // turning back is allowed any time
+    if(atC){e.x=tx;e.y=ty;if(e.onC)e.onC(tx,ty);
+      if(e.want>=0&&open(tx+DIRS[e.want][0],ty+DIRS[e.want][1]))e.dir=e.want;
+      else if(e.dir>=0&&!open(tx+DIRS[e.dir][0],ty+DIRS[e.dir][1]))e.dir=-1;
+      if(e.dir<0)return}
+    if(e.dir<0)return;
+    const[dx,dy]=DIRS[e.dir];if(dx)e.face=dx;
+    const cur=dx?e.x:e.y,sg=dx||dy;
+    const nc=atC?(dx?tx:ty)+sg:sg>0?Math.floor(cur+1e-9)+1:Math.ceil(cur-1e-9)-1;
+    const dist=Math.abs(nc-cur);
+    if(rem<dist-1e-9){if(dx)e.x+=dx*rem;else e.y+=dy*rem;rem=0}
+    else{if(dx)e.x=nc;else e.y=nc;rem-=dist}
+  }
+}
+function bfs(sx,sy){const dist=new Int16Array(COLS*ROWS).fill(-1);if(!open(sx,sy))return dist;const q=[sx+sy*COLS];dist[q[0]]=0;
+  for(let i=0;i<q.length;i++){const c=q[i],x=c%COLS,y=c/COLS|0;for(const[dx,dy]of DIRS){const nx=x+dx,ny=y+dy,k=nx+ny*COLS;if(open(nx,ny)&&dist[k]<0){dist[k]=dist[c]+1;q.push(k)}}}return dist}
+const stepToward=(x,y,dist,avoidBack,dir)=>{let opts=[0,1,2,3].filter(d=>open(x+DIRS[d][0],y+DIRS[d][1]));if(avoidBack&&dir>=0&&opts.length>1)opts=opts.filter(d=>d!==(dir+2)%4);
+  let bi=opts[0],bv=1e9;for(const d of opts){const v=dist[(x+DIRS[d][0])+(y+DIRS[d][1])*COLS];const vv=v<0?999:v;if(vv<bv||(vv===bv&&Math.random()<0.5)){bv=vv;bi=d}}return bi};
+
+// ---------- sizes ----------
+const mySize=()=>Math.max(0,dotsEaten+fruitPts-lost);
+const oppSize=()=>solo?Math.max(0,bot.dots+bot.fruit-bot.lost):opp.sz;
+const radius=sz=>TS*0.42*(1+clamp(sz/120,0,0.32));
+
+// ---------- round / level ----------
+function begin(r,s,lv,host){
+  round=r;seed=s;L=lv;isHost=host;build(s,lv);f=0;wave=0;
+  meStart=host?[1,11]:[13,11];oppStart=host?[13,11]:[1,11];
+  me=ent(meStart[0],meStart[1],host?1:-1);
+  boost=0;frozen=0;dotsEaten=0;fruitPts=0;lost=0;myFruit=[];oppFruit=[];inv=0;shake=0;result='';matchOver=false;lastE='';outBy='';
+  turnOwner='';turnUntil=0;swReady=0;swN=0;lastOppSw=0;confetti=[];pops=[];
+  opp={x:oppStart[0],y:oppStart[1],face:host?-1:1,sz:0,inv:0};
+  if(solo){if(lv===0||!bot){const c=(look.c+3)%COLORS.length;bot={look:{c,e:2,h:(Math.random()*HATS.length)|0,x:0}}}
+    Object.assign(bot,ent(oppStart[0],oppStart[1],-1),{dots:0,fruit:0,lost:0,inv:0,think:-1,boost:0,frozen:0})}
+  mode='count';cdEnd=performance.now()+3000;myReady=false;
+  $('btnReady').textContent='I\'m ready';$('btnAgain').disabled=false;
+  $('ovLobby').hidden=true;$('ovEnd').hidden=true;$('ovLook').hidden=true;
+  if(!solo)pres({st:'play',r,x:me.x*100,y:me.y*100,sz:0,e:'',ew:0,fr:[],res:null,sw:null,gh:null,lk:look});
+  say('Level '+(lv+1)+': '+theme.name,'#fff6e6');
+  hud();
+}
+function pop(txt,col,x,y){pops.push({x,y,t:performance.now(),txt,col})}
+function say(txt,col){banner={txt,col,t:performance.now()}}
+const px=t=>t*TS+TS/2,py=t=>OY+t*TS+TS/2;
+
+function eatAt(e,isMe){
+  const tx=Math.round(e.x),ty=Math.round(e.y);if(Math.abs(e.x-tx)>0.35||Math.abs(e.y-ty)>0.35)return;
+  const i=dotAt[ty][tx];
+  if(i>=0&&!gone(i)){if(isMe){mine[i]=1;dotsEaten++;if(power.has(i)){boost=f+BOOST;say('Speed boost!','#3fe0ff')}}else{theirs[i]=1;bot.dots++;if(power.has(i))bot.boost=f+BOOST}}
+  fruits.forEach((fr,k)=>{if(fr.x===tx&&fr.y===ty&&fruitLive(fr,k)){if(isMe){myFruit.push(k);fruitPts+=FRUIT_PTS;pop('+'+FRUIT_PTS,'#ff7ab6',px(tx),py(ty)-10)}else{oppFruit.push(k);bot.fruit+=FRUIT_PTS}}});
+}
+
+// ---------- Spooks (from level 2) ----------
+// The host's phone (or yours in practice) runs the Spooks and shares their positions; everyone checks their own Spook hits.
+const hostileTo=who=>!(f<turnUntil)||turnOwner!==who;
+const ghostView=()=>solo||isHost?ghosts:ghostsRx;
+function ghostTargets(){return[{who:'me',x:me.x,y:me.y,safe:f<inv},{who:'opp',x:opp.x,y:opp.y,safe:solo?f<bot.inv:!!opp.inv}]}
+function ghostStep(){
+  // every 10s from 20s on, one roaming Spook heads back into the box for a rest
+  if(f>=1200&&f%600===0){const ro=ghosts.filter((g,i)=>i>0&&g.st==='out');if(ro.length)ro[(f/600|0)%ro.length].st='return'}
+  const turned=f<turnUntil;
+  ghosts.forEach((g,i)=>{
+    if(g.st==='pen'||g.st==='rest'){if(f<g.rel)return;g.st=i===0?'guard':'out';g.tgt=null}
+    g.onC=(tx,ty)=>{let target;
+      if(g.st==='return'&&tx===PEN.sw[0]&&ty===PEN.sw[1]){g.st='rest';g.rel=f+180;g.dir=-1;g.want=-1;return}
+      if(g.st==='return')target=PEN.sw;
+      else{const range=g.st==='guard'&&!turned?5:turned?99:9;let best=null,bd=1e9;
+        for(const p of ghostTargets()){if(!hostileTo(p.who)||p.safe)continue;const dd=Math.abs(p.x-tx)+Math.abs(p.y-ty);if(dd<bd){bd=dd;best=p}}
+        if(best&&bd<=range&&(g.st!=='guard'||turned||Math.abs(best.x-7)+Math.abs(best.y-11)<=7))target=[Math.round(best.x),Math.round(best.y)];
+        else{if(!g.tgt||(g.tgt[0]===tx&&g.tgt[1]===ty)){g.tgt=g.st==='guard'?RING[Math.random()*RING.length|0]:dots[Math.random()*dots.length|0]}target=g.tgt}}
+      g.want=stepToward(tx,ty,bfs(target[0],target[1]),g.st!=='return'&&!PEN.inner(tx,ty),g.dir>=0?g.dir:g.ld??-1);g.ld=g.want};
+    move(g,g.st==='return'?0.1:turned?0.095:GSPD);
+  });
+}
+// sleeping Spooks are harmless, and so is every Spook to whoever turned them. One heading home to the box is grumpy and catches anyone else.
+function spookHit(x,y,who){if(f<turnUntil&&turnOwner===who)return false;for(const g of ghostView()){const st=g.st;if(st==='pen'||st==='rest'||st===0)continue;if(Math.abs(g.x-x)+Math.abs(g.y-y)<0.75&&(st==='return'||st===2||hostileTo(who)))return true}return false}
+function spooked(){
+  const sz=mySize(),l=Math.min(sz,Math.max(3,Math.round(sz*0.4)));lost+=l;
+  me.x=Math.round(me.x);me.y=Math.round(me.y);me.dir=-1;me.want=-1;frozen=f+FREEZE;inv=f+FREEZE+60;shake=performance.now();
+  say('Spooked! −'+l,'#c9b8e8');if(!solo)pres({sz:mySize(),fz:1});
+}
+function botSpooked(){const sz=oppSize(),l=Math.min(sz,Math.max(3,Math.round(sz*0.4)));bot.lost+=l;bot.x=Math.round(bot.x);bot.y=Math.round(bot.y);bot.dir=-1;bot.want=-1;bot.frozen=f+FREEZE;bot.inv=f+FREEZE+60;pop('Spooked!','#c9b8e8',px(bot.x),py(bot.y)-16)}
+// Flip the switch in the box: for 10 seconds every Spook hunts the other player and leaves the flipper alone.
+function flip(who,until){
+  turnOwner=who;turnUntil=until;swReady=until+300;
+  if(who==='me'){swN++;if(!solo)pres({sw:{n:swN,u:until}});say('Spooks hunt '+oppName()+'!',COLORS[look.c])}
+  else say(oppName()+' set the Spooks on you!','#ff5d73');
+}
+
+// ---------- practice bot ----------
+function botThink(){
+  const bx=Math.round(bot.x),by=Math.round(bot.y);
+  const opts=[0,1,2,3].filter(i=>open(bx+DIRS[i][0],by+DIRS[i][1]));if(!opts.length)return;
+  if(Math.random()<0.1){bot.want=opts[Math.random()*opts.length|0];return}
+  const dMe=bfs(Math.round(me.x),Math.round(me.y)),dist=dMe[bx+by*COLS],a=mySize(),b=oppSize();
+  const nb=i=>(bx+DIRS[i][0])+(by+DIRS[i][1])*COLS;
+  // flee the nearest Spook that can hurt it
+  let gd=99,gg=null;for(const g of ghosts){if(g.st==='pen'&&f<g.rel)continue;if(!hostileTo('opp'))break;const d=Math.abs(g.x-bx)+Math.abs(g.y-by);if(d<gd){gd=d;gg=g}}
+  let score;
+  if(gg&&gd<3){const dG=bfs(Math.round(gg.x),Math.round(gg.y));score=i=>dG[nb(i)]}
+  else if(b>a&&dist<12&&f>=inv)score=i=>-dMe[nb(i)];          // bigger: hunt
+  else if(b<a&&dist<7&&f>=bot.inv)score=i=>dMe[nb(i)];        // smaller: run
+  else if(hasPen&&b<a&&f>=swReady&&Math.random()<0.5){const dS=bfs(PEN.sw[0],PEN.sw[1]);score=i=>-dS[nb(i)]} // sneak to the switch
+  else{const dB=bfs(bx,by);let best=-1,bd=1e9;
+    dots.forEach(([x,y],i)=>{if(!gone(i)){const v=dB[x+y*COLS];if(v>=0&&v<bd){bd=v;best=x+y*COLS}}});
+    fruits.forEach((fr,k)=>{if(fruitLive(fr,k)){const v=dB[fr.x+fr.y*COLS]-6;if(v>=0&&v<bd){bd=v;best=fr.x+fr.y*COLS}}});
+    if(best<0)score=i=>-dMe[nb(i)];else{const dT=bfs(best%COLS,best/COLS|0);score=i=>-dT[nb(i)]}}
+  let bi=opts[0],bv=-1e9;for(const i of opts){const v=score(i);if(v>bv){bv=v;bi=i}}bot.want=bi;
+}
+
+// ---------- each frame ----------
+function step(){
+  f++;
+  if(f%WAVE===0){mine.fill(0);theirs.fill(0);wave=f/WAVE;say('Dots are back!',theme.dot)}
+  const ms=mySize(),os=oppSize();
+  if(f>=frozen)move(me,SPD*(ms>os?0.93:1)*(f<boost?1.4:1));eatAt(me,true);
+  if(solo){
+    if(atCenter(bot)&&bot.think!==f){bot.think=f;botThink()}
+    if(f>=bot.frozen)move(bot,SPD*0.92*(os>ms?0.93:1)*(f<bot.boost?1.4:1));eatAt(bot,false);opp.x=bot.x;opp.y=bot.y;opp.face=bot.face;
+  }
+  if(hasPen){
+    if(solo||isHost)ghostStep();
+    if(f>=inv&&spookHit(me.x,me.y,'me'))spooked();
+    if(solo&&f>=bot.inv&&spookHit(bot.x,bot.y,'opp'))botSpooked();
+    // the switch
+    if(f>=swReady){if(Math.round(me.x)===PEN.sw[0]&&Math.round(me.y)===PEN.sw[1])flip('me',f+600);
+      else if(solo&&Math.round(bot.x)===PEN.sw[0]&&Math.round(bot.y)===PEN.sw[1])flip('opp',f+600)}
+  }
+  // chomp: when you touch, the bigger chomper wins the round. The smaller one's own phone decides it was caught.
+  if(Math.abs(me.x-opp.x)+Math.abs(me.y-opp.y)<0.8){const a=mySize(),b=oppSize();
+    if(b>a){outBy='chomp';if(!solo)pres({st:'out',res:{r:round,out:1}});roundOver('lose')}
+    else if(solo&&a>b){outBy='chomp';roundOver('win')}}
+  if(mode==='play'&&f>=ROUND)timeUp();
+}
+function timeUp(){
+  mode='done';doneT=performance.now();outBy='time';
+  if(solo){const a=mySize(),b=oppSize();roundOver(a>b?'win':a<b?'lose':'tie');return}
+  pres({st:'done',sz:mySize(),res:{r:round,sz:mySize()}});
+  resolve(players().opp);
+}
+function roundOver(res){
+  if(mode==='between'||mode==='end')return;
+  result=res;if(res==='win')wins[0]++;else if(res==='lose')wins[1]++;
+  mode='between';betweenT=performance.now();
+  const played=L+1;matchOver=wins[0]>matchLen/2||wins[1]>matchLen/2||played>=matchLen;
+  if(!solo)pres({st:'between',sz:mySize()});
+  const on=oppName();
+  if(res==='win'){burst(COLORS[look.c]);say(outBy==='chomp'?'CHOMP! Round to you':'Round to you!',COLORS[look.c]);shake=performance.now()}
+  else if(res==='lose')say(outBy==='chomp'?'Chomped by '+on+'!':'Round to '+on,COLORS[oppLook().c]);
+  else say('Round drawn','#fff6e6');
+  hud();
+}
+function readOpp(op){
+  if(typeof op.x==='number'){const nx=op.x/100,ny=op.y/100;if(nx>opp.x+0.02)opp.face=1;else if(nx<opp.x-0.02)opp.face=-1;if(Math.abs(nx-opp.x)+Math.abs(ny-opp.y)>3){opp.x=nx;opp.y=ny}else{opp.x+=(nx-opp.x)*0.5;opp.y+=(ny-opp.y)*0.5}}
+  opp.sz=+op.sz||0;opp.inv=+op.inv||0;opp.fz=+op.fz||0;opp.bs=+op.bs||0;
+  if(typeof op.e==='string'&&+op.ew===wave&&op.e+wave!==lastE&&theirs){lastE=op.e+wave;const t=unpackBits(op.e,dots.length);for(let i=0;i<t.length;i++)if(t[i])theirs[i]=1}
+  if(Array.isArray(op.fr))for(const k of op.fr)if(!oppFruit.includes(+k))oppFruit.push(+k);
+  if(op.sw&&+op.sw.n>lastOppSw){lastOppSw=+op.sw.n;flip('opp',+op.sw.u||f+600)}
+  if(Array.isArray(op.gh)&&!isHost){const g=op.gh;for(let i=0;i*3<g.length;i++){const nx=g[i*3]/10,ny=g[i*3+1]/10,o=ghostsRx[i];
+    if(!o||Math.abs(o.x-nx)+Math.abs(o.y-ny)>2)ghostsRx[i]={x:nx,y:ny,st:g[i*3+2],face:1};else{if(nx!==o.x)o.face=nx>o.x?1:-1;o.x+=(nx-o.x)*0.6;o.y+=(ny-o.y)*0.6;o.st=g[i*3+2]}}ghostsRx.length=g.length/3|0}
+}
+function resolve(o){
+  if(solo||mode==='lobby'||mode==='end'||mode==='count')return;
+  if(!o){if(mode!=='between'){say(oppName()+' left','#c9b8e8')}wins[1]=-1;matchOver=true;if(mode!=='between'){mode='between';betweenT=performance.now()-2000}return}
+  const op=o.presence||{},res=op.res;
+  if(!res||+res.r!==round)return;
+  if(mode==='play'&&op.st==='out'&&res.out){outBy='chomp';pop('CHOMP!','#ffd84a',px(me.x),py(me.y)-18);roundOver('win')}
+  else if(mode==='done'&&res.sz!=null){const a=mySize(),b=+res.sz||0;roundOver(a>b?'win':a<b?'lose':'tie')}
+}
+function burst(c){for(let i=0;i<80;i++){const a=Math.random()*6.3,s=2+Math.random()*5;confetti.push({x:W/2,y:H*0.4,vx:Math.cos(a)*s,vy:Math.sin(a)*s-3,c:[c,'#4fe0c6','#ff5d73','#c98bff','#fff'][i%5],r:Math.random()*6.3,w:4+Math.random()*4})}}
+function nextLevel(){const nr=round+1;if(!solo)pres({go:{r:nr,s:matchSeed,L:L+1,n:matchLen,w:wins}});begin(nr,matchSeed,L+1,true)}
+function finish(){
+  if(mode==='end'||mode==='lobby')return;mode='end';
+  const t=$('endT'),p=$('endP'),on=oppName(),[a,b]=wins;
+  if(b<0){t.textContent='You win!';t.style.color=COLORS[look.c];p.textContent=on+' left the match.'}
+  else{const tally='Rounds: you '+a+' – '+b+' '+on+'.';
+    if(a>b){t.textContent=matchLen>1?'You win the match!':'You win!';t.style.color=COLORS[look.c];burst(COLORS[look.c])}
+    else if(a<b){t.textContent=on+' wins'+(matchLen>1?' the match':'');t.style.color=COLORS[oppLook().c]}
+    else{t.textContent='It\'s a draw!';t.style.color='var(--ink)'}
+    p.textContent=tally+(solo?' Practice against a friend for the real thing.':'')}
+  $('ovEnd').hidden=false;hud();
+}
+function hud(){
+  const{opp:o}=players(),live=mode!=='lobby';
+  $('nMe').textContent=myName();$('nMe').style.color=$('sMe').style.color=COLORS[look.c];
+  $('nOp').textContent=solo?'Chompbot':o?(clean(o.presence.n)||'Friend'):'Waiting…';
+  $('nOp').style.color=$('sOp').style.color=o||solo?COLORS[oppLook().c]:'';
+  if(!live||!maze){$('sMe').textContent='–';$('sOp').textContent='–';$('mMe').textContent='';$('mOp').textContent='';return}
+  const a=mySize(),b=solo||o?oppSize():0,star=n=>matchLen>1?'Rounds won: '+Math.max(0,n):'';
+  $('sMe').textContent=a;$('sOp').textContent=solo||o?b:'–';
+  $('mMe').textContent=star(wins[0]);$('mOp').textContent=solo||o?star(wins[1]):'';
+}
+
+// ---------- input: swipe (or arrow keys / WASD) ----------
+let sw=null;
+cv.addEventListener('pointerdown',e=>{e.preventDefault();sw={x:e.clientX,y:e.clientY,id:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+cv.addEventListener('pointermove',e=>{if(!sw||e.pointerId!==sw.id||!me)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.hypot(dx,dy)<18)return;
+  me.want=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);sw.x=e.clientX;sw.y=e.clientY});
+for(const ev of['pointerup','pointercancel'])cv.addEventListener(ev,()=>{sw=null});
+const KEYS={ArrowUp:0,KeyW:0,ArrowRight:1,KeyD:1,ArrowDown:2,KeyS:2,ArrowLeft:3,KeyA:3};
+addEventListener('keydown',e=>{if(document.activeElement.tagName==='INPUT')return;if(e.code in KEYS){e.preventDefault();if(me)me.want=KEYS[e.code]}});
+// no pinch or double-tap zoom (iOS ignores user-scalable=no)
+
+// ---------- drawing ----------
+function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)}
+function star5(c,x,y,r,col){c.fillStyle=col;c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr2=i%2?r*0.45:r;c.lineTo(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2)}c.closePath();c.fill()}
+// A chomper: round monster with big eyes, a toothy mouth and little feet. face = 1 looking right, -1 left.
+function chomper(c,x,y,r,lk,face,mouth,alpha,t){
+  const col=COLORS[lk.c],dk=shade(col,0.4);
+  c.save();c.globalAlpha=alpha;c.translate(x,y);
+  const bob=Math.sin(t/90);
+  c.fillStyle=dk;c.beginPath();c.ellipse(-r*0.42,r*0.86+Math.max(0,bob)*r*0.08,r*0.3,r*0.19,0,0,7);c.fill();c.beginPath();c.ellipse(r*0.42,r*0.86+Math.max(0,-bob)*r*0.08,r*0.3,r*0.19,0,0,7);c.fill();
+  if(lk.h===8){c.strokeStyle='#2a2a35';c.lineWidth=r*0.14;c.beginPath();c.arc(0,-r*0.1,r*1.02,Math.PI*1.1,Math.PI*1.9);c.stroke()}
+  c.fillStyle=col;c.beginPath();c.arc(0,0,r,0,7);c.fill();c.strokeStyle=dk;c.lineWidth=Math.max(1.5,r*0.11);c.stroke();
+  c.fillStyle='#ffffff45';c.beginPath();c.ellipse(-r*0.4*face,-r*0.5,r*0.26,r*0.14,-0.5*face,0,7);c.fill();
+  // face extras
+  if(lk.x===1){c.fillStyle='#ff6f9c88';for(const s of[-1,1]){c.beginPath();c.ellipse(face*r*0.12+s*r*0.58,r*0.12,r*0.17,r*0.1,0,0,7);c.fill()}}
+  if(lk.x===2){c.fillStyle=shade(col,0.55);for(const s of[-1,1])for(const[a,b]of[[0,0],[0.12,0.1],[-0.1,0.12]]){c.beginPath();c.arc(face*r*0.12+s*(r*0.55+a*r),r*0.08+b*r,r*0.045,0,7);c.fill()}}
+  // mouth
+  const mx=face*r*0.12,my=r*0.36,mh=r*(0.07+0.3*mouth);
+  c.fillStyle='#3a0d1f';c.beginPath();c.ellipse(mx,my,r*0.5,mh,0,0,7);c.fill();
+  if(mouth>0.2){c.fillStyle='#ff8fa6';c.beginPath();c.ellipse(mx,my+mh*0.5,r*0.25,mh*0.35,0,0,7);c.fill()}
+  c.fillStyle='#fff';const tw=r*0.15;for(const s of[-1,1]){c.beginPath();c.moveTo(mx+s*r*0.22-tw/2,my-mh+1);c.lineTo(mx+s*r*0.22+tw/2,my-mh+1);c.lineTo(mx+s*r*0.22,my-mh+tw+1);c.fill()}
+  if(lk.x===3){c.fillStyle='#3b2416';for(const s of[-1,1]){c.beginPath();c.ellipse(mx+s*r*0.22,my-mh-r*0.08,r*0.24,r*0.08,s*0.25,0,7);c.fill();c.beginPath();c.arc(mx+s*r*0.44,my-mh-r*0.14,r*0.07,0,7);c.fill()}}
+  // eyes
+  const ey=-r*0.22,er=r*0.25,ex=face*r*0.12;
+  if(lk.e===3){c.fillStyle='#14101c';rr(c,ex-r*0.68,ey-er*0.85,r*1.36,er*1.6,er*0.7);c.fill();c.fillStyle='#ffffff70';c.fillRect(ex-r*0.5,ey-er*0.5,r*0.22,r*0.08);c.fillRect(ex+r*0.12,ey-er*0.5,r*0.22,r*0.08)}
+  else if(lk.e===5){c.fillStyle='#fff';c.beginPath();c.arc(ex,ey,er*1.5,0,7);c.fill();c.strokeStyle=dk;c.lineWidth=Math.max(1,r*0.06);c.stroke();c.fillStyle='#2a6fdb';c.beginPath();c.arc(ex+face*er*0.45,ey+er*0.1,er*0.75,0,7);c.fill();c.fillStyle='#14101c';c.beginPath();c.arc(ex+face*er*0.5,ey+er*0.1,er*0.4,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(ex+face*er*0.25,ey-er*0.2,er*0.18,0,7);c.fill()}
+  else{for(const s of[-1,1]){const cx2=ex+s*r*0.33;
+      if(lk.e===6&&s===-face){c.strokeStyle='#14101c';c.lineWidth=Math.max(1.5,r*0.09);c.lineCap='round';c.beginPath();c.arc(cx2,ey+er*0.3,er*0.75,Math.PI*1.15,Math.PI*1.85);c.stroke();c.lineCap='butt';continue}
+      c.fillStyle='#fff';c.beginPath();c.arc(cx2,ey,er,0,7);c.fill();
+      if(lk.e===4)star5(c,cx2+face*er*0.2,ey+er*0.05,er*0.75,'#ffcf3a');
+      else{c.fillStyle='#14101c';c.beginPath();c.arc(cx2+face*er*0.35,ey+er*0.1,er*0.5,0,7);c.fill()}
+      if(lk.e===1){c.fillStyle=col;c.beginPath();c.arc(cx2,ey,er+0.6,Math.PI,0);c.fill();c.strokeStyle=dk;c.lineWidth=Math.max(1,r*0.07);c.beginPath();c.moveTo(cx2-er,ey);c.lineTo(cx2+er,ey);c.stroke()}
+      if(lk.e===2){c.strokeStyle='#14101c';c.lineWidth=Math.max(1.5,r*0.1);c.lineCap='round';c.beginPath();c.moveTo(cx2+s*er,ey-er*1.45);c.lineTo(cx2-s*er*0.5,ey-er*0.95);c.stroke();c.lineCap='butt'}}}
+  // hats and decorations
+  const hy=-r*0.9;
+  if(lk.h===1){c.fillStyle='#ff5d5d';c.beginPath();c.arc(0,hy+r*0.1,r*0.55,Math.PI,0);c.fill();c.fillStyle='#c73a3a';c.beginPath();c.ellipse(face*r*0.45,hy+r*0.1,r*0.45,r*0.12,0,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(0,hy-r*0.42,r*0.09,0,7);c.fill()}
+  if(lk.h===2){c.fillStyle='#ffd84a';c.strokeStyle='#c18a16';c.lineWidth=Math.max(1,r*0.07);c.beginPath();c.moveTo(-r*0.5,hy+r*0.15);c.lineTo(-r*0.5,hy-r*0.3);c.lineTo(-r*0.25,hy-r*0.05);c.lineTo(0,hy-r*0.4);c.lineTo(r*0.25,hy-r*0.05);c.lineTo(r*0.5,hy-r*0.3);c.lineTo(r*0.5,hy+r*0.15);c.closePath();c.fill();c.stroke();c.fillStyle='#ff5d73';c.beginPath();c.arc(0,hy,r*0.08,0,7);c.fill()}
+  if(lk.h===3){c.fillStyle='#ff7ab6';const bx=r*0.45,by=hy+r*0.12;c.beginPath();c.moveTo(bx,by);c.lineTo(bx-r*0.38,by-r*0.25);c.lineTo(bx-r*0.38,by+r*0.25);c.closePath();c.fill();c.beginPath();c.moveTo(bx,by);c.lineTo(bx+r*0.38,by-r*0.25);c.lineTo(bx+r*0.38,by+r*0.25);c.closePath();c.fill();c.fillStyle='#d94d8f';c.beginPath();c.arc(bx,by,r*0.12,0,7);c.fill()}
+  if(lk.h===4){c.fillStyle='#7fe3ff';c.beginPath();c.moveTo(-r*0.35,hy+r*0.2);c.lineTo(r*0.35,hy+r*0.2);c.lineTo(r*0.05,hy-r*0.75);c.closePath();c.fill();c.fillStyle='#ff5d73';c.fillRect(-r*0.2,hy-r*0.15,r*0.35,r*0.1);c.fillRect(-r*0.08,hy-r*0.45,r*0.2,r*0.08);c.fillStyle='#ffd84a';c.beginPath();c.arc(r*0.05,hy-r*0.78,r*0.13,0,7);c.fill()}
+  if(lk.h===5){c.fillStyle='#fff1d6';c.strokeStyle='#b89c7a';c.lineWidth=Math.max(1,r*0.06);for(const s of[-1,1]){c.beginPath();c.moveTo(s*r*0.55,hy+r*0.3);c.quadraticCurveTo(s*r*0.95,hy-r*0.1,s*r*0.7,hy-r*0.55);c.quadraticCurveTo(s*r*0.6,hy-r*0.05,s*r*0.3,hy+r*0.2);c.closePath();c.fill();c.stroke()}}
+  if(lk.h===6){const fx=-face*r*0.5,fy=hy+r*0.15;c.fillStyle='#ffb3d1';for(let i=0;i<5;i++){const a=i*1.257+t/900;c.beginPath();c.arc(fx+Math.cos(a)*r*0.2,fy+Math.sin(a)*r*0.2,r*0.15,0,7);c.fill()}c.fillStyle='#ffd84a';c.beginPath();c.arc(fx,fy,r*0.12,0,7);c.fill()}
+  if(lk.h===7){c.strokeStyle='#ffd84a';c.lineWidth=Math.max(2,r*0.12);c.shadowColor='#ffd84a';c.shadowBlur=8;c.beginPath();c.ellipse(0,hy-r*0.28+Math.sin(t/300)*r*0.05,r*0.55,r*0.16,0,0,7);c.stroke();c.shadowBlur=0}
+  if(lk.h===8){c.fillStyle='#2a2a35';for(const s of[-1,1]){rr(c,s*r*0.98-r*0.17,-r*0.32,r*0.34,r*0.5,r*0.12);c.fill()}c.fillStyle=COLORS[(lk.c+4)%COLORS.length];for(const s of[-1,1]){c.beginPath();c.arc(s*r*0.98,-r*0.07,r*0.08,0,7);c.fill()}}
+  c.restore();
+}
+// A Spook: a floaty wisp with a curly tail. Neutral ones are pale; turned ones take the flipper's colour.
+function spook(x,y,r,col,mood,t,alpha){
+  cx.save();cx.globalAlpha=alpha;cx.translate(x,y+Math.sin(t/260)*2);
+  const g=cx.createRadialGradient(0,0,2,0,0,r*1.8);g.addColorStop(0,col+'55');g.addColorStop(1,col+'00');cx.fillStyle=g;cx.beginPath();cx.arc(0,0,r*1.8,0,7);cx.fill();
+  const w=Math.sin(t/180)*r*0.25;
+  cx.fillStyle=col;cx.beginPath();cx.moveTo(-r,0);cx.arc(0,-r*0.05,r,Math.PI,0);
+  cx.quadraticCurveTo(r*0.95,r*0.8,r*0.2+w,r*1.05);cx.quadraticCurveTo(-r*0.1+w,r*1.35,r*0.35+w*1.5,r*1.55);cx.quadraticCurveTo(-r*0.6,r*1.4,-r*0.75,r*0.7);cx.quadraticCurveTo(-r*1.02,r*0.35,-r,0);cx.fill();
+  cx.fillStyle='#ffffff55';cx.beginPath();cx.ellipse(-r*0.35,-r*0.5,r*0.22,r*0.12,-0.5,0,7);cx.fill();
+  cx.fillStyle='#241a38';
+  if(mood==='sleep'){cx.strokeStyle='#241a38';cx.lineWidth=2;for(const s of[-1,1]){cx.beginPath();cx.arc(s*r*0.35,-r*0.05,r*0.18,0.2,Math.PI-0.2);cx.stroke()}}
+  else{for(const s of[-1,1]){cx.beginPath();cx.ellipse(s*r*0.35,-r*0.1,r*0.17,r*0.27,0,0,7);cx.fill()}cx.fillStyle='#fff';for(const s of[-1,1]){cx.beginPath();cx.arc(s*r*0.35+r*0.05,-r*0.2,r*0.06,0,7);cx.fill()}
+    if(mood==='angry'){cx.strokeStyle='#241a38';cx.lineWidth=2.2;for(const s of[-1,1]){cx.beginPath();cx.moveTo(s*r*0.58,-r*0.5);cx.lineTo(s*r*0.15,-r*0.32);cx.stroke()}}
+    cx.fillStyle='#241a38';cx.beginPath();cx.ellipse(0,r*0.35,r*0.13,mood==='angry'?r*0.06:r*0.11,0,0,7);cx.fill()}
+  cx.restore();
+}
+function streaks(x,y,r,col,t){cx.strokeStyle=col;cx.lineWidth=2;cx.lineCap='round';for(let k=0;k<3;k++){const a=t/60+k*2.1;cx.globalAlpha=0.6;cx.beginPath();cx.arc(x,y,r+4+k*2,a,a+1.1);cx.stroke()}cx.globalAlpha=1;cx.lineCap='butt'}
+function dizzy(x,y,r,t){for(let k=0;k<3;k++){const a=t/200+k*2.09;star5(cx,x+Math.cos(a)*r*0.9,y-r-6+Math.sin(a)*4,5,'#ffd84a')}}
+const SPOOK_COL=['#e6e0ff','#c8f4ff','#ffd9ef','#e2ffd4'];
+function fruit(x,y,kind,t,ttl){
+  const blink=ttl<120&&(ttl>>3)%2;if(blink)return;const b=Math.sin(t/200)*1.5;y+=b;
+  const g=cx.createRadialGradient(x,y,1,x,y,14);g.addColorStop(0,'#ffffff55');g.addColorStop(1,'#ffffff00');cx.fillStyle=g;cx.beginPath();cx.arc(x,y,14,0,7);cx.fill();
+  if(kind===0){cx.fillStyle='#ff4a5e';cx.beginPath();cx.moveTo(x,y+8);cx.quadraticCurveTo(x-10,y,x-7,y-4);cx.quadraticCurveTo(x,y-7,x+7,y-4);cx.quadraticCurveTo(x+10,y,x,y+8);cx.fill();cx.fillStyle='#ffe28a';for(const[a,bb]of[[-3,-1],[2,0],[-1,3],[3,-3]])cx.fillRect(x+a,y+bb,1.5,1.5);cx.fillStyle='#4fae55';cx.beginPath();cx.ellipse(x,y-6,5,2.5,0,0,7);cx.fill()}
+  else if(kind===1){cx.fillStyle='#ff9a3c';cx.beginPath();cx.arc(x,y,7.5,0,7);cx.fill();cx.fillStyle='#ffbe7a';cx.beginPath();cx.arc(x-2.5,y-2.5,2.5,0,7);cx.fill();cx.fillStyle='#4fae55';cx.beginPath();cx.ellipse(x+3,y-8,3.5,1.8,0.5,0,7);cx.fill()}
+  else if(kind===2){cx.fillStyle='#9b5de5';for(const[a,bb]of[[-4,-3],[0,-3],[4,-3],[-2,1],[2,1],[0,5]]){cx.beginPath();cx.arc(x+a,y+bb,3.2,0,7);cx.fill()}cx.strokeStyle='#4fae55';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(x,y-6);cx.lineTo(x+2,y-10);cx.stroke()}
+  else{cx.fillStyle='#4fae55';cx.beginPath();cx.arc(x,y-2,9,0,Math.PI);cx.fill();cx.fillStyle='#ff5d73';cx.beginPath();cx.arc(x,y-2,7,0,Math.PI);cx.fill();cx.fillStyle='#222';for(const a of[-3,0,3])cx.fillRect(x+a,y+1,1.2,2)}
+}
+function drawMaze(){
+  const T=theme;cx.fillStyle=T.floor;cx.fillRect(0,OY,W,ROWS*TS);
+  const rad=T.shape==='pillars'?3:6;
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){if(maze[y][x]!==1)continue;const X=x*TS,Y=OY+y*TS;
+    cx.fillStyle=T.wall;rr(cx,X+2,Y+2,TS-4,TS-4,rad);cx.fill();
+    if(x+1<COLS&&maze[y][x+1]===1)cx.fillRect(X+TS-6,Y+2,12,TS-4);
+    if(y+1<ROWS&&maze[y+1][x]===1)cx.fillRect(X+2,Y+TS-6,TS-4,12);}
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){if(maze[y][x]!==1)continue;const X=x*TS,Y=OY+y*TS;
+    cx.fillStyle=T.top;rr(cx,X+5,Y+4,TS-10,TS-12,Math.max(2,rad-2));cx.fill();
+    if(x+1<COLS&&maze[y][x+1]===1)cx.fillRect(X+TS-6,Y+4,12,TS-12);
+    if(y+1<ROWS&&maze[y+1][x]===1)cx.fillRect(X+5,Y+TS-8,TS-10,12)}
+  if(hasPen){
+    // the box: tinted floor, a gate bar, and the switch
+    cx.fillStyle='#ffffff0d';cx.fillRect(6*TS,OY+10*TS,3*TS,3*TS);
+    cx.fillStyle='#ffffff55';cx.fillRect(7*TS+2,OY+9*TS+TS/2-2,TS-4,4);
+    const ready=f>=swReady,sx=px(PEN.sw[0]),sy=py(PEN.sw[1]),t=performance.now();
+    cx.fillStyle='#2a2238';rr(cx,sx-10,sy-7,20,14,4);cx.fill();
+    const on=f<turnUntil,ang=on?(turnOwner==='me'?-0.6:0.6):0;
+    cx.save();cx.translate(sx,sy+3);cx.rotate(ang);cx.strokeStyle='#cfc6e6';cx.lineWidth=3;cx.beginPath();cx.moveTo(0,0);cx.lineTo(0,-12);cx.stroke();
+    cx.fillStyle=on?(turnOwner==='me'?COLORS[look.c]:COLORS[oppLook().c]):ready?'#ff5d73':'#6b6380';cx.beginPath();cx.arc(0,-13,4.5,0,7);cx.fill();cx.restore();
+    if(ready&&!on){cx.strokeStyle='#ff5d73';cx.globalAlpha=0.35+0.3*Math.sin(t/200);cx.lineWidth=2;cx.beginPath();cx.arc(sx,sy-2,15,0,7);cx.stroke();cx.globalAlpha=1}
+  }
+}
+function draw(now){
+  cx.save();
+  if(now-shake<260){const k=1-(now-shake)/260;cx.translate((Math.random()-0.5)*9*k,(Math.random()-0.5)*9*k)}
+  cx.fillStyle='#1d1330';cx.fillRect(-10,-10,W+20,H+20);
+  if(maze){
+    drawMaze();
+    cx.fillStyle=theme.dot;dots.forEach(([x,y],i)=>{if(!gone(i)&&!power.has(i)){cx.beginPath();cx.arc(px(x),py(y),3,0,7);cx.fill()}});
+    const blink=(now/180|0)%2;for(const i of power){if(gone(i))continue;const X=px(dots[i][0]),Y=py(dots[i][1]);cx.fillStyle=blink?'#3fe0ff':'#ffffff';cx.shadowColor='#3fe0ff';cx.shadowBlur=blink?12:4;cx.beginPath();cx.arc(X,Y,6.5,0,7);cx.fill();cx.shadowBlur=0}
+    fruits.forEach((fr,k)=>{if(fruitLive(fr,k))fruit(px(fr.x),py(fr.y),fr.kind,now,fr.t+600-f)});
+    const live=mode!=='lobby',a=mySize(),b=oppSize(),ol=oppLook(),mo=m=>(Math.sin(now/70)+1)/2*(m?1:0.3);
+    // Spooks
+    const turned=f<turnUntil,tcol=turnOwner==='me'?COLORS[look.c]:COLORS[ol.c];
+    ghostView().forEach((g,i)=>{const resting=g.st==='pen'||g.st==='rest'||g.st===0;
+      spook(px(g.x),py(g.y),TS*0.4,turned?tcol:SPOOK_COL[i%4],resting?'sleep':turned||g.st==='return'||g.st===2?'angry':'idle',now+i*400,0.92)});
+    // rival
+    const ox=px(opp.x),oy=py(opp.y),orad=radius(b),oInv=solo?f<bot.inv:opp.inv,gone2=mode==='between'&&result==='win'&&outBy==='chomp';
+    const oFz=solo?f<bot.frozen:opp.fz,oBs=solo?f<bot.boost:opp.bs;
+    if(!gone2&&oBs)streaks(ox,oy,orad,COLORS[ol.c],now);
+    if(!gone2)chomper(cx,ox,oy,orad,ol,opp.face||-1,mo(true),oInv&&(f>>2)%2?0.35:1,now+300);
+    const mr=radius(a),meGone=mode==='between'&&result==='lose'&&outBy==='chomp';
+    if(!meGone&&f<boost)streaks(px(me.x),py(me.y),mr,COLORS[look.c],now);
+    if(!gone2&&oFz)dizzy(ox,oy,orad,now);
+    if(!meGone)chomper(cx,px(me.x),py(me.y),mr,look,me.face,mo(me.dir>=0),f<inv&&(f>>2)%2?0.35:1,now);
+    if(!meGone&&f<frozen)dizzy(px(me.x),py(me.y),mr,now);
+    if(!solo&&live&&!meGone){cx.font="11px 'Lilita One',sans-serif";cx.textAlign='center';cx.fillStyle='#fff';cx.fillText('You',px(me.x),py(me.y)-mr-12)}
+  }
+  for(const c of confetti){c.vy+=0.12;c.vx*=0.99;c.x+=c.vx;c.y+=c.vy;c.r+=0.15;cx.save();cx.translate(c.x,c.y);cx.rotate(c.r);cx.fillStyle=c.c;cx.fillRect(-c.w/2,-2,c.w,4);cx.restore()}
+  confetti=confetti.filter(c=>c.y<H+20);
+  pops=pops.filter(q=>now-q.t<900);for(const q of pops){const k=(now-q.t)/900;cx.globalAlpha=1-k;cx.font="20px 'Lilita One',sans-serif";cx.textAlign='center';cx.fillStyle='#0008';cx.fillText(q.txt,clamp(q.x,60,W-60)+2,q.y-k*30+2);cx.fillStyle=q.col;cx.fillText(q.txt,clamp(q.x,60,W-60),q.y-k*30);cx.globalAlpha=1}
+  if(banner&&now-banner.t<2000&&mode!=='between'){const k=(now-banner.t)/2000;cx.globalAlpha=k>0.8?(1-k)*5:1;cx.font="28px 'Lilita One',sans-serif";cx.textAlign='center';cx.fillStyle='#0009';cx.fillText(banner.txt,W/2+2,OY+ROWS*TS/2+2,W-20);cx.fillStyle=banner.col;cx.fillText(banner.txt,W/2,OY+ROWS*TS/2,W-20);cx.globalAlpha=1}
+  cx.restore();
+  if(!maze||mode==='lobby'){cx.fillStyle='#1d1330';cx.fillRect(0,0,W,OY);return}
+  // HUD strip: level, timer, rounds, the size tug-of-war bar, and what to do
+  cx.fillStyle='#1d1330';cx.fillRect(0,0,W,OY);
+  cx.font="13px 'Lilita One',sans-serif";cx.textAlign='left';cx.fillStyle='#c9b8e8';cx.fillText('Lv '+(L+1)+' · '+theme.name,14,24);
+  if(matchLen>1){cx.textAlign='right';cx.fillStyle='#fff';cx.fillText(Math.max(0,wins[0])+' – '+Math.max(0,wins[1])+'  (best of '+matchLen+')',W-14,24)}
+  const left=Math.max(0,Math.ceil((ROUND-f)/60));cx.font="24px 'Lilita One',sans-serif";cx.textAlign='center';cx.fillStyle=left<=10&&mode==='play'?'#ff5d73':'#fff';cx.fillText(Math.floor(left/60)+':'+String(left%60).padStart(2,'0'),W/2,26);
+  const a=mySize(),b=oppSize(),tot=Math.max(1,a+b),bw=W-40,split=20+bw*(a+b?a/tot:0.5);
+  cx.fillStyle=COLORS[look.c];rr(cx,20,38,split-20,12,6);cx.fill();cx.fillStyle=COLORS[oppLook().c];rr(cx,split,38,W-20-split,12,6);cx.fill();
+  cx.fillStyle='#1d1330';cx.fillRect(split-1.5,36,3,16);
+  let msg='',mc='#c9b8e8';
+  if(mode==='play'){
+    if(f<turnUntil){const s=Math.ceil((turnUntil-f)/60);msg=turnOwner==='me'?'Spooks are hunting '+oppName()+'! '+s+'s':'Spooks are after you! '+s+'s';mc=turnOwner==='me'?'#7ad35a':'#ff5d73'}
+    else if(a>b){msg='You\'re bigger: hunt!';mc='#7ad35a'}else if(a<b){msg='They\'re bigger: run!';mc='#ff5d73'}else msg='Even size: grab dots!';
+    if(hasPen&&f>=swReady&&f%600<180&&a<=b&&f>=turnUntil){msg='Sneak into the box and flip the switch!';mc='#ffd84a'}}
+  cx.font="15px 'Lilita One',sans-serif";cx.textAlign='center';cx.fillStyle=mc;cx.fillText(msg,W/2,72,W-20);
+  // between rounds: a result card on the canvas
+  if(mode==='between'){const k=Math.min(1,(now-betweenT)/300);cx.globalAlpha=k;cx.fillStyle='#1d1330e6';rr(cx,30,250,W-60,170,18);cx.fill();cx.strokeStyle='#4a3775';cx.lineWidth=2;cx.stroke();
+    const on=oppName(),win=result==='win',lose=result==='lose';
+    cx.font="30px 'Lilita One',sans-serif";cx.fillStyle=win?COLORS[look.c]:lose?COLORS[oppLook().c]:'#fff6e6';cx.textAlign='center';
+    cx.fillText(wins[1]<0?on+' left':win?(outBy==='chomp'?'CHOMP! You win':'You win the round'):lose?(outBy==='chomp'?on+' chomped you':on+' wins the round'):'Round drawn',W/2,296,W-80);
+    cx.font="18px 'Lilita One',sans-serif";cx.fillStyle='#fff';if(matchLen>1&&wins[1]>=0)cx.fillText('You '+wins[0]+' – '+wins[1]+' '+on,W/2,334,W-80);
+    cx.font="15px Nunito,sans-serif";cx.fillStyle='#c9b8e8';
+    cx.fillText(matchOver?'Match over':'Next: Level '+(L+2)+' · '+THEMES[(L+1)%THEMES.length].name+(L+1>=1?' (with Spooks!)':''),W/2,372,W-70);
+    if(outBy==='time'&&!matchOver)cx.fillText('Time ran out: size '+a+' vs '+b,W/2,396,W-70);
+    cx.globalAlpha=1}
+}
+// little previews of your chomper in the lobby and customizer
+function drawPreview(c,s,now){c.clearRect(0,0,s,s);chomper(c,s/2,s/2+s*0.08,s*0.28,look,Math.sin(now/900)>0?1:-1,(Math.sin(now/140)+1)/2,1,now)}
+
+// ---------- loop (fixed 60Hz physics) ----------
+let acc=0,last=performance.now(),lastHud=0;
+function loop(now){
+  const dt=Math.min(100,now-last);last=now;
+  if(mode==='count'){const l=Math.ceil((cdEnd-now)/1000);$('cd').textContent=l>0?l:'';if(now>=cdEnd){mode='play';acc=0;$('cd').textContent='GO!';setTimeout(()=>{if($('cd').textContent==='GO!')$('cd').textContent=''},600)}}
+  if(mode==='play'){acc+=dt;while(acc>=1000/60&&mode==='play'){step();acc-=1000/60}}
+  if(mode==='done'&&!solo&&now-doneT>2500){const a=mySize(),b=opp.sz;roundOver(a>b?'win':a<b?'lose':'tie')}
+  if(mode==='between'&&now-betweenT>3400){if(matchOver)finish();else if(solo||isHost)nextLevel()}
+  if(!solo&&(mode==='play'||mode==='count')&&now-lastPres>50){lastPres=now;
+    const p={x:Math.round(me.x*100),y:Math.round(me.y*100),sz:mySize(),inv:f<inv?1:0,fz:f<frozen?1:0,bs:f<boost?1:0,e:packBits(mine),ew:wave,fr:myFruit};
+    if(isHost&&hasPen)p.gh=ghosts.flatMap(g=>[Math.round(g.x*10),Math.round(g.y*10),g.st==='pen'||g.st==='rest'?0:g.st==='return'?2:1]);
+    pres(p)}
+  if(now-lastHud>150&&mode!=='lobby'&&mode!=='end'){lastHud=now;hud()}
+  draw(now);
+  if(!$('ovLobby').hidden)drawPreview($('mini').getContext('2d'),112,now);
+  if(!$('ovLook').hidden)drawPreview($('pv').getContext('2d'),240,now);
+  requestAnimationFrame(loop);
+}
+build(20261209,0);me=ent(1,11,1);
+requestAnimationFrame(loop);
+renderMatch();
+hud();
+}
+</script>
+<script>
+// No page zoom at all: games are all taps, and a zoomed page breaks the layout.
+// iPhone Safari ignores user-scalable=no, so block pinch, double-tap, trackpad pinch and ctrl +/- here too.
+(()=>{const no=e=>e.preventDefault(),o={passive:false};
+for(const ev of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,no,o);
+document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},o);
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},o);
+let last=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-last<350&&!e.target.closest('input,textarea,button,select,a,label'))e.preventDefault();last=n},o);
+addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},o);
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))e.preventDefault()});})();
+</script>
+</body>
+</html>

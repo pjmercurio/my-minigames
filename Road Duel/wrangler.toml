@@ -1,0 +1,17 @@
+name = "road-duel"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+routes = [{ pattern = "paulmercur.io/roadduel*", zone_name = "paulmercur.io" }]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/", "/roadduel/ws"]
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

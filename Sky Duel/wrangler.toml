@@ -1,0 +1,23 @@
+name = "sky-duel"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Lives at paulmercur.io/skyduel. paulmercur.io must be a zone in this Cloudflare
+# account with its DNS record proxied (orange cloud); the rest of the site is untouched.
+routes = [{ pattern = "paulmercur.io/skyduel*", zone_name = "paulmercur.io" }]
+
+# The game page (public/skyduel/index.html) is served as a static asset.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/", "/skyduel/ws"]
+
+# One Durable Object per room code relays updates between the two phones.
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+

@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mini Mayhem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{touch-action:manipulation}
+
+/* VOICE: a fast, noisy party game for 2-4 friends (sister game to Sure Thing, Doodle Relay and the Duels)
+   IDEA: a stack of tiny games, each a few seconds long: everyone plays at once, best result wins the round
+   PICTURE: one big play card per round, a countdown, then a ranked results card
+   COLOUR and TYPE: deep purple stage, hot coral and mint accents, each player's own colour; Lilita One + Nunito
+   LAYOUT: header with round, title and rule; canvas play area; results and final standings; overlay card for the lobby */
+:root{color-scheme:dark;--bg:#1d1433;--panel:#2c2150;--line:#4a3a7e;--ink:#fffaf0;--mute:#c2b6e6;--hot:#ff6b8b;--hotdk:#b83a5a;--mint:#4fe0c6;--ok:#4cd07d;--bad:#ff5d6c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body,button,input,.ov{touch-action:manipulation}body{-webkit-touch-callout:none}
+.top{width:100%;max-width:520px;display:flex;align-items:center;gap:8px;padding:10px 14px 8px;min-height:46px}
+.top{justify-content:flex-end}.top:has(#tRound:empty):has(#myScore:empty){display:none} /* only shown in a game: round and points */
+.top span{margin-right:auto}.top:has(#tRound:empty):has(#myScore:empty)+.stage{padding-top:10px}
+.top b{font:400 18px 'Lilita One',sans-serif}
+.top span{font-weight:800;font-size:13px;color:var(--mute)}
+.stage{position:relative;flex:1;width:100%;display:flex;justify-content:center;align-items:flex-start;padding:0 10px 10px;min-height:0}
+.box{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;border-radius:18px;overflow:hidden;background:#231a40;box-shadow:0 0 0 4px #3a2c66,0 18px 40px #0008}
+.scr{position:absolute;inset:0;overflow-y:auto;padding:12px 12px 16px;display:flex;flex-direction:column;gap:8px}
+.scr[hidden]{display:none}
+#scrP{overflow:hidden;gap:6px;padding-bottom:10px}
+.ph{text-align:center}
+.ph .tag{display:inline-block;background:#ffffff18;border-radius:99px;padding:1px 10px;font-weight:800;font-size:12px;color:var(--mute)}
+.ph h2{font:400 28px/1.05 'Lilita One',sans-serif;margin:4px 0 2px;color:var(--mint)}
+.ph p{margin:0;color:var(--mute);font-size:14px;line-height:1.3;min-height:36px}
+.tbar{height:7px;border-radius:4px;background:#ffffff1c;overflow:hidden;flex:none}
+.tbar i{display:block;height:100%;background:var(--hot);transform-origin:left}
+.cw{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#cv{display:block;border-radius:14px;touch-action:none;background:#2a1f4c}
+#tIn{position:absolute;left:50%;top:6px;transform:translateX(-50%);width:70%;margin:0;text-align:center;font:800 20px Nunito,sans-serif;padding:8px 10px;text-transform:lowercase}
+#tIn[hidden]{display:none}
+.ov{position:absolute;inset:0;display:flex;align-items:flex-start;overflow-y:auto;justify-content:center;padding:18px;background:#1d1433cc}
+.ov[hidden]{display:none}
+.card{margin:auto;background:var(--panel);border-radius:16px;padding:20px 18px;width:100%;max-width:300px;text-align:center;box-shadow:0 10px 30px #0007;border:2px solid var(--line)}
+.card h1{font:400 42px/1.05 'Lilita One',sans-serif;margin:0 0 4px;color:var(--hot);text-shadow:0 3px 0 var(--hotdk)}
+.card p{margin:6px 0 12px;color:var(--mute);font-size:15px}
+label{display:block;text-align:left;font-size:13px;color:var(--mute);margin-bottom:4px}
+input{width:100%;font:800 16px Nunito,sans-serif;padding:11px 12px;border-radius:10px;border:2px solid var(--line);background:#1d1433;color:var(--ink);margin-bottom:12px}
+input:focus,button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+button{font:400 20px 'Lilita One',sans-serif;min-height:48px;width:100%;border:0;border-radius:12px;background:var(--hot);color:#3a0716;box-shadow:0 4px 0 var(--hotdk);cursor:pointer;margin-top:6px}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--hotdk)}
+button.ghost{background:transparent;color:var(--mute);box-shadow:none;border:2px solid var(--line);font-size:16px}
+button:disabled{opacity:.5;cursor:default}
+#roster{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.who{display:inline-flex;align-items:center;gap:5px;max-width:100%;font-weight:800;font-size:13px;padding:4px 10px 4px 7px;border-radius:99px;background:#1d1433;border:2px solid var(--line)}
+.who::before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}
+.who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who i{font-style:normal;color:var(--mute);font-weight:600;font-size:11px}
+.who.watch{opacity:.6}
+.status{font-size:13px;color:var(--mute);margin-top:8px;min-height:18px}
+/* the lobby fills the game frame, its parts spread evenly from top to bottom */
+#ovLobby{padding:0;background:var(--panel)}#ovLobby .card{padding:20px 18px;max-width:none;min-height:100%;border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;justify-content:space-between}
+#ovLobby .card>*{margin-top:0;margin-bottom:0}#ovLobby .card{justify-content:space-evenly;gap:10px}#ovLobby .lg>:last-child{margin-bottom:0}#ovLobby #roster{margin-bottom:0}#ovLobby .seg{margin-bottom:0}#ovLobby .card h1{font-size:34px}#ovLobby .card p{margin:0 auto 10px}#ovLobby input{margin-bottom:8px;padding:9px 12px}#ovLobby .code{margin-bottom:8px}#ovLobby .join{margin-top:6px;align-items:center}#ovLobby .join input{margin:0;height:44px;flex:1}#ovLobby .join button{flex:none;height:44px;min-width:76px;padding:0 16px;font-size:16px}#ovLobby button{min-height:44px}#ovLobby .status{margin-top:6px}
+.code{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#1d1433;border-radius:10px;padding:6px 6px 6px 12px;margin-bottom:10px;font-size:14px;color:var(--mute)}
+.code b{font:400 22px 'Lilita One',sans-serif;color:var(--ink);letter-spacing:.06em;margin-left:4px}
+button.sm{width:auto;min-height:44px;margin:0;padding:0 12px;font-size:14px}
+.join{display:flex;gap:8px;margin-top:12px}.join input{margin:0;text-transform:uppercase}
+.seg{display:flex;gap:6px;margin-bottom:8px}
+#optN{display:grid;grid-template-columns:repeat(6,1fr)}#optN button{grid-column:span 2}#optN button:nth-child(n+4){grid-column:span 3} /* 5 10 15 on top, 20 25 below */
+.seg button{flex:1;margin:0;min-height:44px;font:800 14px Nunito,sans-serif;color:var(--ink);background:#1d1433;border:2px solid var(--line);box-shadow:none;border-radius:10px}
+.seg button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+/* results */
+.qhead{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;color:var(--mute)}
+.cat{background:#ffffff18;color:var(--ink);border-radius:99px;padding:2px 10px}
+.qhead .tm{margin-left:auto;font:400 20px 'Lilita One',sans-serif;color:var(--ink)}
+.rt{font:400 30px/1.05 'Lilita One',sans-serif;color:var(--mint);margin:2px 0}
+.lbl{font-size:13px;color:var(--mute);font-weight:800;margin-top:4px}
+.board{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.board li{display:flex;align-items:center;gap:8px;background:#1d1433;border-radius:10px;padding:7px 10px;font-weight:800}
+.board li .pl{width:22px;color:var(--mute);font:400 16px 'Lilita One',sans-serif}
+.board li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board li .r{flex:1;font-size:13px;color:var(--mute);font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board li .s{font:400 18px 'Lilita One',sans-serif;min-width:52px;text-align:right}
+.board li.me{outline:2px solid var(--mint)}
+.next{text-align:center;color:var(--mute);font-weight:800;margin-top:6px}
+.next b{color:var(--ink)}
+.endT{font:400 34px/1.05 'Lilita One',sans-serif;text-align:center;margin:10px 0 0}
+.endP{text-align:center;color:var(--mute);margin:0 0 6px}
+.row{display:flex;gap:8px}.row button{margin:0}
+.pick{max-width:340px}.pickNote{font:700 13px Nunito,sans-serif;color:var(--mute);margin:2px 0 10px}
+.pickGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.pickGrid button{margin:0;min-height:44px;font:800 13px Nunito,sans-serif;color:var(--ink);background:#1d1433;border:2px solid var(--line);box-shadow:none;border-radius:10px;padding:4px 6px;line-height:1.15}
+.pickGrid button small{display:block;font-weight:700;font-size:11px;color:var(--mute)}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:8px;height:130px;margin-top:6px}
+.podium div{width:84px;border-radius:10px 10px 0 0;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding-top:6px;font-weight:800;color:#1d1433;overflow:hidden}
+.podium div b{font:400 26px 'Lilita One',sans-serif}
+.podium div span{font-size:12px;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="top"><span id="tRound"></span><b id="myScore"></b></div>
+<div class="stage"><div class="box" id="box">
+  <!-- playing a round -->
+  <div class="scr" id="scrP" hidden>
+    <div class="ph"><span class="tag" id="pTag"></span><h2 id="pTitle"></h2><p id="pRule"></p></div>
+    <div class="tbar"><i id="pTb"></i></div>
+    <div class="cw" id="cw"><canvas id="cv" aria-label="Game area"></canvas><input id="tIn" hidden autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Tap here, type words" aria-label="Type a word"></div>
+  </div>
+  <!-- round results -->
+  <div class="scr" id="scrR" hidden>
+    <div class="qhead"><span class="cat" id="rNum"></span><span class="tm" id="rTm"></span></div>
+    <div class="rt" id="rTitle"></div>
+    <ol class="board" id="rList"></ol>
+    <div class="lbl">Scores</div>
+    <ol class="board" id="rBoard"></ol>
+    <div class="next" id="rNext"></div>
+  </div>
+  <!-- final -->
+  <div class="scr" id="scrE" hidden>
+    <div class="endT" id="eT"></div>
+    <p class="endP" id="eP"></p>
+    <div class="podium" id="ePod"></div>
+    <ol class="board" id="eBoard"></ol>
+    <div class="row" style="margin-top:8px"><button id="btnAgain">Play again</button><button class="ghost" id="btnLobby">Lobby</button></div>
+  </div>
+  <div class="ov" id="ovLobby"><div class="card">
+    <div class="lg"><h1>Mini Mayhem</h1>
+    <p>Quick-fire mini games for 1-4 players</p></div>
+    <div class="lg"><input id="nm" maxlength="14" autocomplete="off" placeholder="Your name" aria-label="Your name">
+    <div class="code"><span>Room <b id="code">----</b></span><button class="ghost sm" id="btnCopy">Copy invite link</button></div>
+    <div id="roster"></div></div>
+    <div class="lg"><label>Rounds</label>
+    <div class="seg" id="optN"></div></div>
+    <div class="lg"><button id="btnStart" disabled>Start game</button>
+    <button class="ghost" id="btnPick">Pick a game</button>
+    <div class="status" id="st">Connecting…</div></div>
+    <form class="join" id="joinF"><input id="joinC" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Friend's code" aria-label="Friend's room code"><button class="ghost sm" type="submit">Join</button></form>
+  </div></div>
+  <div class="ov" id="ovPick" hidden><div class="card pick">
+    <h1>Pick a game</h1>
+    <div class="seg" id="pickWho"></div>
+    <p class="pickNote" id="pickNote"></p>
+    <div class="pickGrid" id="pickGrid"></div>
+    <button class="ghost" id="pickClose">Back</button>
+  </div></div>
+</div></div>
+
+<script src="games.js"></script>
+<script>
+{
+// ---------- constants & helpers ----------
+const ROUNDS=[5,10,15,20,25],MAXP=4,INTRO=3000,GRACE=1500,RTIME=6,PTS=[100,60,30,0],W=360,H=500;
+const PCOL=['#ff6b8b','#4fc3ff','#ffcc33','#4cd07d','#c98bff','#ff9a3c'];
+const GAMES=window.GAMES||[];
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const clean=s=>String(s??'').replace(/[^\p{L}\p{N} _.\-!?']/gu,'').slice(0,14);
+const cleanTxt=s=>String(s??'').replace(/[^\p{L}\p{N} _.,:\-!?'·%/()+−]/gu,'').slice(0,40);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rngOf=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const rid=n=>[...Array(n)].map(()=>ALPH[Math.random()*ALPH.length|0]).join('');
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+// a player id that survives reloads in this tab, so a dropped phone keeps its seat
+const pid=(()=>{let v;try{v=sessionStorage.getItem('minimayhem-pid')}catch(e){}if(!v){v=rid(8);try{sessionStorage.setItem('minimayhem-pid',v)}catch(e){}}return v})();
+$('nm').value=clean(store.get('minimayhem-name')||store.get('surething-name')||store.get('doodlerelay-name')||store.get('chompduel-name')||'');
+const myName=()=>clean($('nm').value)||'Player';
+$('nm').addEventListener('input',()=>{store.set('minimayhem-name',$('nm').value);pres({n:myName()});refresh()});
+
+// ---------- room code ----------
+const okCode=c=>/^[A-Z0-9]{3,8}$/.test(c);
+let code=(location.hash.slice(1)||'').toUpperCase();
+if(!okCode(code)){code=rid(4);history.replaceState(null,'','#'+code)}
+$('code').textContent=code;
+const invite=()=>location.origin+location.pathname+'#'+code;
+$('btnCopy').onclick=async()=>{const b=$('btnCopy');try{await navigator.clipboard.writeText(invite());b.textContent='Copied!'}catch(e){b.textContent=invite()}setTimeout(()=>b.textContent='Copy invite link',2000)};
+$('joinF').onsubmit=e=>{e.preventDefault();const c=$('joinC').value.trim().toUpperCase();if(!okCode(c)){$('joinC').focus();return}location.hash=c};
+addEventListener('hashchange',()=>{const c=location.hash.slice(1).toUpperCase();if(okCode(c)&&c!==code)location.reload()});
+
+// ---------- relay: live presence plus a shared store (the game and the host's game state) ----------
+let S={},peers=[],online=false,solo=false,soloS={},loaded=false,dismissed='';
+function wsRoom(code,h){
+  let ws=null,myId='',mineP={},others=new Map(),tries=0,pend=[];
+  const send=()=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'p',p:mineP}))};
+  function open(){
+    ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+location.pathname.replace(/[^/]*$/,'')+'ws?room='+code);
+    ws.onopen=()=>{tries=0;h.status(true)};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+      if(m.t==='hello'){myId=m.id;others=new Map((m.peers||[]).map(p=>[p.id,p.p||{}]));
+        const st=m.store||{};const q=pend;pend=[];for(const s of q){const o=JSON.parse(s);if(o.k==='reset')for(const k in st)delete st[k];else st[o.k]=o.v;ws.send(s)}
+        h.storeAll(st);send()}
+      else if(m.t==='p'&&m.id)others.set(m.id,m.p||{});
+      else if(m.t==='left')others.delete(m.id);
+      else if(m.t==='s')h.store(m.k,m.v);
+      h.change([...others.values()])};
+    ws.onclose=()=>{others.clear();h.change([]);h.status(false);setTimeout(open,Math.min(8000,500*2**tries++))};
+  }
+  open();
+  return{presence(p){for(const k in p){if(p[k]===null)delete mineP[k];else mineP[k]=p[k]}send()},
+    put(k,v){const s=JSON.stringify(v===undefined?{t:'s',k}:{t:'s',k,v});if(ws&&ws.readyState===1&&myId)ws.send(s);else pend.push(s)}};
+}
+const room=wsRoom(code,{
+  status(ok){online=ok;refresh()},
+  change(ps){peers=ps;refresh()},
+  storeAll(st){if(solo)return;S=st;
+    // a fresh page doesn't drop you into a game that already finished
+    if(!loaded){loaded=true;const g=game(),s=state();if(g&&s&&s.ph==='end')dismissed=g.g}refresh()},
+  store(k,v){if(solo)return;if(k==='reset')S={};else S[k]=v;refresh()},
+});
+function pres(p){room.presence(p)}
+function put(k,v){const T=solo?soloS:S;if(k==='reset'){for(const x in T)delete T[x]}else T[k]=v;if(!solo)room.put(k,v);refresh()}
+let mSel=Math.max(0,ROUNDS.indexOf(+store.get('minimayhem-rounds')));
+pres({n:myName(),pid,st:'lobby',cfg:{n:ROUNDS[mSel]}});
+
+// ---------- reading the game ----------
+const cache=new Map();
+const parse=s=>{if(typeof s!=='string')return null;if(cache.has(s))return cache.get(s);let v=null;try{v=JSON.parse(s)}catch(e){}cache.set(s,v);return v};
+const T=()=>solo?soloS:S;
+function game(){const g=parse(T().go);return g&&typeof g.g==='string'&&Array.isArray(g.ord)&&g.ord.length&&Array.isArray(g.list)&&g.list.every(k=>GAMES[k])?g:null}
+function state(){const g=game(),s=parse(T().st);return g&&s&&s.g===g.g?s:null}
+function present(){const m=new Map();m.set(pid,{pid,n:myName(),me:true,p:null});if(!solo)for(const p of peers)if(typeof p.pid==='string'&&p.pid)m.set(p.pid,{pid:p.pid,n:clean(p.n)||'Friend',p});return[...m.values()].sort((a,b)=>a.pid<b.pid?-1:1)}
+const isHost=()=>solo||present()[0].pid===pid;
+const colOf=p=>{const g=game(),i=g?g.ord.findIndex(o=>o.pid===p):-1;return PCOL[(i<0?0:i)%PCOL.length]};
+const inGame=()=>{const g=game();return!!g&&g.ord.some(o=>o.pid===pid)};
+const roundId=(g,i)=>g.g+':'+i;
+const gameOf=(g,i)=>GAMES[g.list[i]];
+
+// ---------- my result for this round ----------
+// a result is [value, text]: value is a number to rank by (or null for no score), text is what everyone sees
+let myR=null;
+function resultOf(p,id){
+  if(p===pid)return myR&&myR.id===id?[myR.v,myR.x]:undefined;
+  const r=present().find(x=>x.pid===p)?.p?.r;if(!r||r.id!==id)return undefined;
+  return[r.v==null||!Number.isFinite(+r.v)?null:+r.v,cleanTxt(r.x)]}
+
+// ---------- the host runs the game: rounds, results, scores ----------
+let seqSeen='',phT0=0;
+function newGame(ord,n,pick){
+  const pool=GAMES.map((_,i)=>i);for(let k=pool.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[pool[k],pool[j]]=[pool[j],pool[k]]}
+  // pick: a list of chosen games (from "Pick a game"), played instead of a random mix
+  const g={g:rid(6),ord,n:pick?pick.length:n,list:pick?pick.slice():pool.slice(0,n),seed:(Math.random()*1e9)|0,...(pick?{pick:1}:{})};
+  dismissed='';put('reset');put('go',JSON.stringify(g));putSt({g:g.g,seq:0,i:0,ph:'play',dur:INTRO+GAMES[g.list[0]].dur+GRACE,sc:{},res:null});
+}
+function putSt(s){s.seq=(s.seq|0)+1;put('st',JSON.stringify(s))}
+function hostTick(){
+  const g=game(),s=state();if(!g||!s||!isHost()||g.g===dismissed)return;
+  const t=performance.now()-phT0;
+  if(s.ph==='play'){
+    const here=new Set(present().map(p=>p.pid)),playing=g.ord.filter(o=>here.has(o.pid)),id=roundId(g,s.i);
+    const allIn=playing.length>0&&playing.every(o=>resultOf(o.pid,id)!==undefined);
+    if(t>=s.dur||(allIn&&t>INTRO))scoreRound(g,s);
+  }else if(s.ph==='res'&&t>=RTIME*1000){
+    if(s.i+1>=g.n)putSt({...s,ph:'end'});
+    else putSt({...s,i:s.i+1,ph:'play',dur:INTRO+gameOf(g,s.i+1).dur+GRACE,res:null});
+  }
+}
+function scoreRound(g,s){
+  const G=gameOf(g,s.i),id=roundId(g,s.i),vals={},d={},sc={...s.sc},valid=[];
+  for(const o of g.ord){const r=resultOf(o.pid,id);vals[o.pid]=r||[null,'No result'];if(r&&r[0]!=null)valid.push(r[0])}
+  const better=(a,b)=>G.lower?a<b:a>b;
+  for(const o of g.ord){const v=vals[o.pid][0];let p=0;
+    if(v!=null)p=solo?PTS[0]:PTS[valid.filter(x=>better(x,v)).length]||0; // ties share a place
+    d[o.pid]=p;sc[o.pid]=(sc[o.pid]|0)+p}
+  putSt({...s,ph:'res',sc,res:{i:s.i,vals,d}});
+}
+
+// ---------- screens ----------
+let view='';
+function show(v){view=v;$('ovLobby').hidden=v!=='lobby';$('scrP').hidden=v!=='play';$('scrR').hidden=v!=='res';$('scrE').hidden=v!=='end';if(v!=='play'){$('tIn').hidden=true;$('tIn').blur()}}
+function refresh(){
+  let g=game();const s=state();
+  // a game nobody from is here any more is over
+  if(g&&!solo&&online&&!g.ord.some(o=>present().some(p=>p.pid===o.pid)))g=null;
+  if(!g||!s||g.g===dismissed){if(view!=='lobby'){show('lobby');pres({st:'lobby',r:null})}cur=null;lobby();topBar(null,null);return}
+  if(g.g+':'+s.seq!==seqSeen){seqSeen=g.g+':'+s.seq;phT0=performance.now()}
+  if(view==='lobby')pres({st:'game'});
+  topBar(g,s);
+  if(s.ph==='play'){startRound(g,s);if(view!=='play'){show('play');sizeCv()}pScreen(g,s)}
+  else if(s.ph==='res'){if(view!=='res'){show('res');try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}}rScreen(g,s)}
+  else{if(view!=='end')show('end');eScreen(g,s)}
+}
+function topBar(g,s){$('myScore').replaceChildren();$('tRound').textContent='';if(!s||!g)return;
+  if(s.ph!=='end')$('tRound').textContent='Round '+(s.i+1)+'/'+g.n;
+  if(!g.ord.some(o=>o.pid===pid))return;$('myScore').textContent=(s.sc[pid]|0)+' pts';$('myScore').style.color=colOf(pid)}
+function lobby(){
+  const ps=present(),host=ps[0],amHost=host.pid===pid,rs=$('roster');rs.replaceChildren();
+  ps.forEach((p,i)=>{const chip=el('div','who'+(i>=MAXP?' watch':''));chip.style.color=i<MAXP?PCOL[i]:'var(--mute)';
+    chip.append(el('span',null,p.n+(p.me?' (you)':'')));if(i>=MAXP||p.pid===host.pid)chip.append(el('i',null,i>=MAXP?'watching':'host'));rs.append(chip)});
+  // only the host picks how many rounds; everyone else sees their pick
+  const hn=amHost?ROUNDS[mSel]:+host.p?.cfg?.n;const box=$('optN');box.replaceChildren();
+  ROUNDS.forEach((n,i)=>{const b=el('button',null,n+' rounds');b.type='button';b.setAttribute('aria-pressed',n===hn);b.disabled=!amHost;
+    b.onclick=()=>{mSel=i;store.set('minimayhem-rounds',n);pres({cfg:{n}});lobby()};box.append(b)});
+  const n=Math.min(ps.length,MAXP);
+  $('btnStart').disabled=!amHost;$('btnStart').textContent=amHost?'Start game ('+n+' player'+(n===1?'':'s')+')':'Start game';
+  $('st').textContent=!online?'Connecting…':n<2?'Play now, or invite friends (up to 4)':amHost?'Everyone here? Tap start!':'Waiting for '+host.n+' to start';
+}
+$('btnStart').onclick=()=>{const ps=present().slice(0,MAXP);if(!isHost())return;
+  if(ps.length<2){solo=true;soloS={};newGame([{pid,n:myName()}],ROUNDS[mSel]);return} // on your own: robots join the live games
+  newGame(ps.map(p=>({pid:p.pid,n:p.n})),ROUNDS[mSel])};
+$('btnAgain').onclick=()=>{
+  const g0=game();if(!g0)return;
+  const again=g0.pick?g0.list:null,n=g0.n; // a picked game plays the same game again
+  if(solo){soloS={};newGame([{pid,n:myName()}],n,again);return}
+  if(!isHost())return;const ps=present().slice(0,MAXP);if(ps.length<2){$('eP').textContent='Need at least 2 players here to play again.';return}
+  newGame(ps.map(p=>({pid:p.pid,n:p.n})),n,again)};
+// ---------- pick a game: jump straight to any mini game, with everyone here (host) or just you ----------
+let pickAll=true;
+function pickScreen(){const ps=present().slice(0,MAXP),can=isHost()&&ps.length>=2;if(!can)pickAll=false;
+  const who=$('pickWho');who.replaceChildren();
+  [['Everyone here ('+Math.min(ps.length,MAXP)+')',true],['Just me',false]].forEach(([t,v])=>{const b=el('button',null,t);b.type='button';b.setAttribute('aria-pressed',pickAll===v);b.disabled=v&&!can;b.onclick=()=>{pickAll=v;pickScreen()};who.append(b)});
+  $('pickNote').textContent=pickAll?'Tap a game to play it now with everyone in the room.':can?'Tap a game to play it on your own.':!isHost()&&ps.length>=2?'Only '+(present()[0].n||'the host')+' can pick for everyone. You can practice any game on your own.':'Tap a game to practice it. Invite friends to pick games for everyone.';
+  const grid=$('pickGrid');grid.replaceChildren();
+  GAMES.forEach((G,k)=>{const b=el('button',null,G.t);b.type='button';const best=parse(store.get('minimayhem-best-'+G.id));if(Array.isArray(best)&&best[1])b.append(el('small',null,'best: '+best[1]));
+    b.onclick=()=>{$('ovPick').hidden=true;if(pickAll&&isHost()&&present().length>=2){solo=false;newGame(present().slice(0,MAXP).map(p=>({pid:p.pid,n:p.n})),1,[k])}else{solo=true;soloS={};newGame([{pid,n:myName()}],1,[k])}};grid.append(b)});
+  $('ovPick').hidden=false}
+$('btnPick').onclick=()=>{pickAll=isHost()&&present().length>=2;pickScreen()};
+$('pickClose').onclick=()=>{$('ovPick').hidden=true};
+$('btnLobby').onclick=()=>{const g=game();dismissed=g?g.g:'';solo=false;refresh()};
+
+// ---------- playing a round: each phone runs the mini game itself and shares only its result ----------
+const cv=$('cv'),ctx=cv.getContext('2d');let K=1,cur=null,lastNow=0;
+function sizeCv(){const r=$('cw').getBoundingClientRect();if(!r.width)return;const k=Math.min(r.width/W,r.height/H),dpr=Math.min(2,devicePixelRatio||1);
+  cv.style.width=W*k+'px';cv.style.height=H*k+'px';cv.width=Math.round(W*k*dpr);cv.height=Math.round(H*k*dpr);K=k*dpr;
+  $('tIn').style.top=(r.height-H*k)/2+6+'px'}
+addEventListener('resize',sizeCv);
+function txt(s,x,y,size,col,al,nunito){ctx.font=nunito?'800 '+size+'px Nunito,sans-serif':'400 '+size+'px "Lilita One",sans-serif';ctx.fillStyle=col||'#fffaf0';ctx.textAlign=al||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y)}
+function dot(x,y,r,col){ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,Math.max(0,r),0,Math.PI*2);ctx.fill()}
+function box(x,y,w,h,r,col){ctx.fillStyle=col;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);ctx.fill()}
+function startRound(g,s){
+  const id=roundId(g,s.i);if(cur&&cur.id===id)return;
+  const G=gameOf(g,s.i),c={id,G,done:false,finished:false,inst:null};cur=c;myR=null;
+  const A={c:ctx,W,H,rng:rngOf((g.seed+s.i*7919)|0),txt,dot,box,input:$('tIn'),
+    buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms||20)}catch(e){}},
+    done(v,x){if(c.done||cur!==c)return;c.done=true;myR={id,v:v==null?null:Math.round(v*100)/100,x:cleanTxt(x)};if(!solo)pres({r:myR});$('tIn').blur();A.buzz(40)},
+    // live games: everyone in the match, me, and a small live state each phone shares during the round
+    players:g.ord.map((o,i)=>({pid:o.pid,n:o.pid===pid?'You':o.n,col:colOf(o.pid),idx:i})),
+    me:{pid,idx:g.ord.findIndex(o=>o.pid===pid)},
+    share(o){if(!solo&&cur===c)pres({lv:{...o,id}})},
+    others(){const ps=present();return g.ord.map((o,i)=>({o,i})).filter(x=>x.o.pid!==pid).map(({o,i})=>{const pp=ps.find(x=>x.pid===o.pid),lv=pp?.p?.lv;
+      return{pid:o.pid,n:o.n,col:colOf(o.pid),idx:i,here:!!pp,s:lv&&lv.id===id?lv:null}})}};
+  c.A=A;$('tIn').value='';$('tIn').oninput=null;$('tIn').onkeydown=null;
+  try{c.inst=G.make(A)}catch(e){console.error(e);c.inst={frame(){}}}
+  $('tIn').hidden=!G.typing||!inGame();
+}
+function pScreen(g,s){const G=gameOf(g,s.i);$('pTag').textContent='Round '+(s.i+1)+' of '+g.n;$('pTitle').textContent=G.t;$('pRule').textContent=inGame()?G.r:'You\'re watching this game. You\'ll be in the next one.'}
+function loop(){
+  requestAnimationFrame(loop);
+  const now=performance.now(),dt=Math.min(50,now-lastNow);lastNow=now;
+  if(view!=='play'||!cur||cur.finished)return;
+  const G=cur.G,t=now-phT0-INTRO;
+  $('pTb').style.transform='scaleX('+clamp(t<0?1:1-t/G.dur,0,1)+')';
+  ctx.setTransform(K,0,0,K,0,0);ctx.globalAlpha=1;ctx.fillStyle='#2a1f4c';ctx.fillRect(0,0,W,H);
+  if(!inGame()){txt('Watching…',W/2,H/2,34,'#c2b6e6');return}
+  if(t<0){const n=Math.ceil(-t/1000);txt('Get ready!',W/2,H/2-80,28,'#c2b6e6');txt(String(n),W/2,H/2+10,130,'#4fe0c6');txt(G.t,W/2,H/2+110,24,'#fffaf0');return}
+  try{ctx.save();cur.inst.frame(t,dt);ctx.restore()}catch(e){console.error(e)}
+  if(!cur.done&&t>=G.dur){try{cur.inst.end&&cur.inst.end()}catch(e){console.error(e)}if(!cur.done)cur.A.done(null,'No score')}
+  if(cur.done&&G.watch){ctx.setTransform(K,0,0,K,0,0);ctx.globalAlpha=1;box(20,H-58,W-40,46,14,'#1d1433e0');txt((myR.v==null?'✗ ':'✓ ')+myR.x,W/2,H-35,18,'#fffaf0','center',1);return}
+  if(cur.done){ctx.setTransform(K,0,0,K,0,0);ctx.globalAlpha=1;ctx.fillStyle='#1d1433b0';ctx.fillRect(0,0,W,H);box(30,H/2-80,W-60,150,18,'#2c2150');
+    txt(myR.v==null?'✗':'✓',W/2,H/2-42,40,myR.v==null?'#ff5d6c':'#4cd07d');txt(myR.x,W/2,H/2+6,24,'#fffaf0');txt('Waiting for the others…',W/2,H/2+44,15,'#c2b6e6','center',1);cur.finished=true}
+}
+requestAnimationFrame(loop);
+function ptr(fn,e){
+  if(view!=='play'||!cur||cur.done||!inGame())return;const t=performance.now()-phT0-INTRO;if(t<0)return;
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+  const f=cur.inst[fn];if(f){ctx.setTransform(K,0,0,K,0,0);try{f.call(cur.inst,x,y,t,e.pointerId)}catch(err){console.error(err)}}}
+// most games follow one finger; a game with multi: true gets every finger, told apart by the 4th argument (the pointer id)
+const fingerOk=e=>e.isPrimary||!!(cur&&cur.G.multi);
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(!fingerOk(e))return;try{cv.setPointerCapture(e.pointerId)}catch(x){}ptr('down',e)});
+cv.addEventListener('pointermove',e=>{if(fingerOk(e))ptr('move',e)});
+cv.addEventListener('pointerup',e=>{if(fingerOk(e))ptr('up',e)});
+cv.addEventListener('pointercancel',e=>{if(fingerOk(e))ptr('up',e)});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+
+// ---------- results ----------
+function board(boxEl,g,s,withDelta){
+  boxEl.replaceChildren();const rows=g.ord.map(o=>({o,sc:s.sc[o.pid]|0,d:s.res?.d?.[o.pid]|0})).sort((a,b)=>b.sc-a.sc);
+  let place=0,last=null;rows.forEach((r,i)=>{if(r.sc!==last){place=i+1;last=r.sc}
+    const li=el('li',r.o.pid===pid?'me':'');li.append(el('span','pl',place+'.'));const nm=el('span','nm',r.o.pid===pid?'You':r.o.n);nm.style.color=colOf(r.o.pid);nm.style.flex='1';li.append(nm);
+    if(withDelta&&r.d){const d=el('span','r','+'+r.d);d.style.color='var(--ok)';d.style.flex='none';li.append(d)}
+    li.append(el('span','s',String(r.sc)));boxEl.append(li)});
+  return rows;
+}
+const bestMemo={};
+function rScreen(g,s){
+  const r=s.res||{i:s.i,vals:{},d:{}},G=gameOf(g,r.i);
+  $('rNum').textContent='Round '+(r.i+1)+' of '+g.n;$('rTitle').textContent=G.t;
+  const list=$('rList');list.replaceChildren();
+  const rows=g.ord.map(o=>({o,v:r.vals[o.pid]||[null,'No result'],p:r.d[o.pid]|0})).sort((a,b)=>b.p-a.p||(a.v[0]==null)-(b.v[0]==null));
+  for(const x of rows){const li=el('li',x.o.pid===pid?'me':''),nm=el('span','nm',x.o.pid===pid?'You':x.o.n);nm.style.color=colOf(x.o.pid);
+    const p=el('span','s',x.p?'+'+x.p:'0');p.style.color=x.p?'var(--ok)':'var(--mute)';li.append(nm,el('span','r',x.v[1]),p);list.append(li)}
+  // practice: your best for each game
+  if(solo){const mine=r.vals[pid];if(mine&&mine[0]!=null){const mk=g.g+':'+r.i;
+      if(!bestMemo[mk]){const key='minimayhem-best-'+G.id,b=parse(store.get(key)),nb=!Array.isArray(b)||(G.lower?mine[0]<b[0]:mine[0]>b[0]);if(nb)store.set(key,JSON.stringify(mine));bestMemo[mk]={nb,b}}
+      const m=bestMemo[mk];list.append(el('li',null,m.nb?'New personal best!':'Your best: '+m.b[1]))}}
+  board($('rBoard'),g,s,!solo);
+  $('rNext').replaceChildren();if(r.i+1<g.n){$('rNext').append('Next up: ',el('b',null,gameOf(g,r.i+1).t))}else $('rNext').textContent='Final scores next!';
+}
+function eScreen(g,s){
+  const rows=board($('eBoard'),g,s,false),top=rows[0],tie=rows.filter(r=>r.sc===top.sc);
+  $('eT').textContent=g.ord.length===1?'Your score: '+top.sc:tie.length>1?'It\'s a tie!':top.o.pid===pid?'You win!':top.o.n+' wins!';
+  $('eT').style.color=tie.length>1||g.ord.length===1?'var(--mint)':colOf(top.o.pid);
+  $('eP').textContent=g.n+' rounds'+(g.ord.length>1?' · '+tie.map(r=>r.o.pid===pid?'You':r.o.n).join(' & ')+' with '+top.sc+' points':'');
+  const pod=$('ePod');pod.replaceChildren();if(g.ord.length>1){const h=[130,100,76];[1,0,2].forEach(k=>{const r=rows[k];if(!r)return;const pl=rows.filter(x=>x.sc>r.sc).length;/* tied scores share a place, and a height */const d=el('div');d.style.height=h[Math.min(pl,2)]+'px';d.style.background=colOf(r.o.pid);d.append(el('b',null,String(pl+1)),el('span',null,r.o.pid===pid?'You':r.o.n));pod.append(d)})}
+  pod.hidden=g.ord.length===1;
+  $('btnAgain').disabled=!(solo||isHost());$('btnAgain').textContent=solo||isHost()?'Play again':'Host restarts';
+}
+
+// ---------- loop ----------
+function tick(){
+  const g=game(),s=state();
+  if(g&&s&&g.g!==dismissed){
+    if(isHost())hostTick();
+    if(s.ph==='res'&&view==='res')$('rTm').textContent='Next in '+Math.max(0,Math.ceil(RTIME-(performance.now()-phT0)/1000));
+  }
+}
+setInterval(tick,200);
+setInterval(()=>{if(view==='lobby')refresh()},700);
+refresh();
+}
+</script>
+<script>
+// No page zoom at all: games are all taps, and a zoomed page breaks the layout.
+// iPhone Safari ignores user-scalable=no, so block pinch, double-tap, trackpad pinch and ctrl +/- here too.
+(()=>{const no=e=>e.preventDefault(),o={passive:false};
+for(const ev of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,no,o);
+document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},o);
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},o);
+let last=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-last<350&&!e.target.closest('input,textarea,button,select,a,label'))e.preventDefault();last=n},o);
+addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},o);
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))e.preventDefault()});})();
+</script>
+</body>
+</html>

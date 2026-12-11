@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Sub Hunt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{touch-action:manipulation}
+/* VOICE: a slow, tense cat-and-mouse game for 1 or 2 (sister game to Sky Duel, Road Duel and Mini Mayhem)
+   IDEA: subs hunt a convoy of ships from below; the ships hunt the subs they can't see. Plan courses, don't race.
+   PICTURE: a dark sea chart seen from above, with drawn courses like an air-traffic screen, and a depth gauge on the side
+   COLOUR and TYPE: deep navy sea, sonar orange, torpedo white, warm coral for the buttons; Lilita One + Nunito */
+:root{color-scheme:dark;--bg:#071a2c;--panel:#0f2c47;--line:#25507a;--ink:#f3f8ff;--mute:#9fbad6;--hot:#ff7a59;--hotdk:#b4482e;--mint:#4fe0c6;--son:#ffb347}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+.top{width:100%;max-width:520px;display:flex;align-items:center;gap:10px;padding:10px 14px 8px;min-height:46px}
+.top h1{font:400 21px 'Lilita One',sans-serif;margin:0 auto 0 0;color:var(--hot)}
+.top b{font:400 20px 'Lilita One',sans-serif;font-variant-numeric:tabular-nums}
+.top span{font-weight:800;font-size:13px;color:var(--mute)}
+.stage{position:relative;flex:1;width:100%;display:flex;justify-content:center;align-items:flex-start;padding:0 10px 10px;min-height:0}
+.box{position:relative;height:100%;aspect-ratio:3/5;max-width:100%;border-radius:18px;overflow:hidden;background:#0a2238;box-shadow:0 0 0 4px #163a5c,0 18px 40px #0008}
+#cv{display:block;width:100%;height:100%;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;align-items:flex-start;overflow-y:auto;justify-content:center;padding:18px;background:#071a2ccc}
+.ov[hidden]{display:none}
+.card{margin:auto;background:var(--panel);border-radius:16px;padding:20px 18px;width:100%;max-width:310px;text-align:center;box-shadow:0 10px 30px #0007;border:2px solid var(--line)}
+.card h1{font:400 42px/1.05 'Lilita One',sans-serif;margin:0 0 4px;color:var(--hot);text-shadow:0 3px 0 var(--hotdk)}
+.card h2{font:400 32px/1.1 'Lilita One',sans-serif;margin:0 0 6px;color:var(--mint)}
+.card p{margin:6px 0 12px;color:var(--mute);font-size:15px}
+label{display:block;text-align:left;font-size:13px;color:var(--mute);margin-bottom:4px}
+input{width:100%;font:800 16px Nunito,sans-serif;padding:11px 12px;border-radius:10px;border:2px solid var(--line);background:#0a2238;color:var(--ink);margin-bottom:12px}
+input:focus,button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+button{font:400 20px 'Lilita One',sans-serif;min-height:48px;width:100%;border:0;border-radius:12px;background:var(--hot);color:#3a1206;box-shadow:0 4px 0 var(--hotdk);cursor:pointer;margin:6px 0 0}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--hotdk)}
+button.ghost{background:transparent;color:var(--mute);box-shadow:none;border:2px solid var(--line);font-size:16px}
+button:disabled{opacity:.5;cursor:default}
+.who{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:14px;padding:7px 10px;border-radius:10px;background:#0a2238;margin:4px 0}
+.who i{font-style:normal;color:var(--mute);font-weight:600}
+.status{font-size:13px;color:var(--mute);margin-top:10px;min-height:18px}
+.code{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0a2238;border-radius:10px;padding:6px 6px 6px 12px;margin-bottom:10px;font-size:14px;color:var(--mute)}
+.code b{font:400 22px 'Lilita One',sans-serif;color:var(--ink);letter-spacing:.06em;margin-left:4px}
+button.sm{width:auto;min-height:44px;margin:0;padding:0 12px;font-size:14px}
+.join{display:flex;gap:8px;margin-top:12px}.join input{margin:0;text-transform:uppercase}
+.seg{display:flex;gap:6px;margin-bottom:8px}
+.seg button{flex:1;margin:0;min-height:44px;font:800 14px Nunito,sans-serif;color:var(--ink);background:#0a2238;border:2px solid var(--line);box-shadow:none;border-radius:10px}
+.seg button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+.how{text-align:left;font-size:13px;color:var(--mute);margin:4px 0 10px;padding-left:18px}.how li{margin:2px 0}.how b{color:var(--ink)}
+.stats{font-size:14px;color:var(--mute);margin:4px 0 10px}
+</style>
+</head>
+<body>
+<div class="top"><h1>Sub Hunt</h1><span id="hud"></span><b id="clock"></b></div>
+<div class="stage"><div class="box" id="box">
+  <canvas id="cv" aria-label="The sea, seen from the side"></canvas>
+  <div class="ov" id="ovLobby"><div class="card">
+    <h1>Sub Hunt</h1>
+    <p>Three subs stalk a convoy of three ships, seen from the side. The subs must sink every ship within 5 minutes; the ships must hold out, or hunt down the subs they can't see.</p>
+    <label for="nm">Your name</label>
+    <input id="nm" maxlength="14" autocomplete="off" placeholder="Your name">
+    <div class="code"><span>Room <b id="code">----</b></span><button class="ghost sm" id="btnCopy">Copy invite link</button></div>
+    <div id="roster"></div>
+    <label>I'd like to play</label>
+    <div class="seg" id="optSide"></div>
+    <ul class="how" id="how"></ul>
+    <button id="btnStart" disabled>Start game</button>
+    <button class="ghost" id="btnSolo">Play against the computer</button>
+    <div class="status" id="st">Connecting…</div>
+    <form class="join" id="joinF"><input id="joinC" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Friend's code" aria-label="Friend's room code"><button class="ghost sm" type="submit">Join</button></form>
+  </div></div>
+  <div class="ov" id="ovEnd" hidden><div class="card">
+    <h2 id="eT"></h2>
+    <p id="eP"></p>
+    <div class="stats" id="eS"></div>
+    <button id="btnAgain">Play again</button>
+    <button class="ghost" id="btnSwap">Swap sides</button>
+    <button class="ghost" id="btnLobby">Lobby</button>
+  </div></div>
+</div></div>
+
+<script src="core.js"></script>
+<script>
+'use strict';
+const S=window.SUBHUNT,C=S.C,{clamp,dist}=S;
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const clean=s=>String(s??'').replace(/[^\p{L}\p{N} _.\-!?']/gu,'').slice(0,14);
+const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',rid=n=>[...Array(n)].map(()=>ALPH[Math.random()*ALPH.length|0]).join('');
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+// a player id that survives reloads in this tab
+const pid=(()=>{let v;try{v=sessionStorage.getItem('subhunt-pid')}catch(e){}if(!v){v=rid(8);try{sessionStorage.setItem('subhunt-pid',v)}catch(e){}}return v})();
+$('nm').value=clean(store.get('subhunt-name')||store.get('minimayhem-name')||store.get('surething-name')||'');
+const myName=()=>clean($('nm').value)||'Player';
+let pref=store.get('subhunt-side')==='ship'?'ship':'sub';
+
+// ---------- room code ----------
+const okCode=c=>/^[A-Z0-9]{3,8}$/.test(c);
+let code=(location.hash.slice(1)||'').toUpperCase();
+if(!okCode(code)){code=rid(4);history.replaceState(null,'','#'+code)}
+$('code').textContent=code;
+const invite=()=>location.origin+location.pathname+'#'+code;
+$('btnCopy').onclick=async()=>{const b=$('btnCopy');try{await navigator.clipboard.writeText(invite());b.textContent='Copied!'}catch(e){b.textContent=invite()}setTimeout(()=>b.textContent='Copy invite link',2000)};
+$('joinF').onsubmit=e=>{e.preventDefault();const c=$('joinC').value.trim().toUpperCase();if(!okCode(c)){$('joinC').focus();return}location.hash=c};
+addEventListener('hashchange',()=>{const c=location.hash.slice(1).toUpperCase();if(okCode(c)&&c!==code)location.reload()});
+
+// ---------- relay: live presence (each phone's side of the game) plus a shared store (the game itself) ----------
+let Sto={},peers=[],online=false;
+function wsRoom(code,h){
+  let ws=null,myId='',mineP={},others=new Map(),tries=0,pend=[];
+  const send=()=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'p',p:mineP}))};
+  function open(){
+    ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+location.pathname.replace(/[^/]*$/,'')+'ws?room='+code);
+    ws.onopen=()=>{tries=0;h.status(true)};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+      if(m.t==='hello'){myId=m.id;others=new Map((m.peers||[]).map(p=>[p.id,p.p||{}]));
+        const st=m.store||{};const q=pend;pend=[];for(const s of q){const o=JSON.parse(s);if(o.k==='reset')for(const k in st)delete st[k];else st[o.k]=o.v;ws.send(s)}
+        h.storeAll(st);send()}
+      else if(m.t==='p'&&m.id)others.set(m.id,m.p||{});
+      else if(m.t==='left')others.delete(m.id);
+      else if(m.t==='s')h.store(m.k,m.v);
+      h.change([...others.values()])};
+    ws.onclose=()=>{others.clear();h.change([]);h.status(false);setTimeout(open,Math.min(8000,500*2**tries++))};
+  }
+  open();
+  return{presence(p){for(const k in p){if(p[k]===null)delete mineP[k];else mineP[k]=p[k]}send()},
+    put(k,v){const s=JSON.stringify(v===undefined?{t:'s',k}:{t:'s',k,v});if(ws&&ws.readyState===1&&myId)ws.send(s);else pend.push(s)}};
+}
+const room=wsRoom(code,{status(ok){online=ok;refresh()},change(ps){peers=ps;refresh()},storeAll(st){Sto=st;refresh()},store(k,v){if(k==='reset')Sto={};else Sto[k]=v;refresh()}});
+const pres=p=>room.presence(p);
+function put(k,v){if(k==='reset')Sto={};else Sto[k]=v;room.put(k,v);refresh()}
+pres({n:myName(),pid,pref,st:'lobby'});
+$('nm').addEventListener('input',()=>{store.set('subhunt-name',$('nm').value);pres({n:myName()});refresh()});
+function present(){const m=new Map();m.set(pid,{pid,n:myName(),pref,me:true});for(const p of peers)if(typeof p.pid==='string'&&p.pid)m.set(p.pid,{pid:p.pid,n:clean(p.n)||'Friend',pref:p.pref==='ship'?'ship':'sub',p});return[...m.values()].sort((a,b)=>a.pid<b.pid?-1:1)}
+const isHost=()=>present()[0].pid===pid;
+const goOf=()=>{try{const g=JSON.parse(Sto.go||'null');return g&&typeof g.g==='string'&&g.roles&&typeof g.seed==='number'?g:null}catch(e){return null}};
+
+// ---------- the game on this phone ----------
+let W=null,side='sub',solo=false,gid='',t0=0,lastNow=0,cpuMem={},over=null,endAt=null,dismissed='',lastShare=0,drag=null,msg=null;
+const SIDE_NAME={sub:'Subs',ship:'Ships'};
+function begin(g,mySide,isSolo){
+  W=S.makeWorld(g.seed);side=mySide;solo=isSolo;gid=g.g;t0=performance.now()+3500;lastNow=0;cpuMem={};over=null;endAt=null;lastShare=0;drag=null;msg=null;
+  $('ovLobby').hidden=true;$('ovEnd').hidden=true;if(!solo)pres({st:'game'});
+}
+function refresh(){
+  lobby();
+  if(solo)return;
+  const g=goOf();
+  if(g&&g.g!==gid&&g.g!==dismissed&&g.roles[pid]&&present().some(p=>p.pid!==pid&&g.roles[p.pid])){begin(g,g.roles[pid],false);return}
+  if(!g&&W&&!solo&&!over){W=null;gid='';$('ovLobby').hidden=false}
+}
+// ---------- lobby ----------
+function lobby(){
+  const ps=present().slice(0,2),host=ps[0],amHost=host.pid===pid;
+  const r=$('roster');r.replaceChildren();
+  for(const p of ps){const d=el('div','who');d.append(el('span',null,p.n+(p.me?' (you)':'')),el('i',null,(p.pid===host.pid?'host · ':'')+'wants '+SIDE_NAME[p.pref]));r.append(d)}
+  const box=$('optSide');box.replaceChildren();
+  [['sub','Subs'],['ship','Ships']].forEach(([v,t])=>{const b=el('button',null,t);b.type='button';b.setAttribute('aria-pressed',pref===v);b.onclick=()=>{pref=v;store.set('subhunt-side',v);pres({pref:v});lobby()};box.append(b)});
+  const how=$('how');how.replaceChildren();
+  const tips=pref==='sub'?[['Drag from a sub',' to draw its course through the water. Deeper subs are harder to find.'],['Hold a sub',', then drag outward to aim a torpedo. It runs straight: aim where the ship will be when it comes up.'],['Watch the charges',': each shows the depth it goes off at. Get out of the way.']]
+    :[['Drag a ship sideways',' to send it there; tap it to stop.'],['Drag down from a ship',' to drop a depth charge: let go at the depth it should go off.'],['Orange rings',' are sonar contacts. Torpedo wakes show up near the surface: steer clear.']];
+  for(const [b,t] of tips){const li=el('li');li.append(el('b',null,b),t);how.append(li)}
+  const n=ps.length;$('btnStart').disabled=!(amHost&&n>=2);$('btnStart').textContent='Start game';
+  $('st').textContent=!online?'Connecting…':n<2?'Send a friend the invite link, or play against the computer':amHost?'Ready? Tap start!':'Waiting for '+host.n+' to start';
+}
+function startTwo(swap,same){const ps=present().slice(0,2);if(ps.length<2||!isHost())return;const g0=goOf();let roles;
+  if(same&&g0&&g0.roles[ps[0].pid]&&g0.roles[ps[1].pid])roles={...g0.roles};
+  else{const mine=ps[0].pref;roles={[ps[0].pid]:mine,[ps[1].pid]:mine==='sub'?'ship':'sub'}}
+  if(swap)for(const k in roles)roles[k]=roles[k]==='sub'?'ship':'sub';
+  dismissed='';put('reset');put('go',JSON.stringify({g:rid(6),roles,seed:(Math.random()*1e9)|0}))}
+$('btnStart').onclick=()=>startTwo(false,false);
+$('btnSolo').onclick=()=>{begin({g:rid(6),seed:(Math.random()*1e9)|0},pref,true)};
+$('btnAgain').onclick=()=>{if(solo){begin({g:rid(6),seed:(Math.random()*1e9)|0},side,true);return}startTwo(false,true)};
+$('btnSwap').onclick=()=>{if(solo){side=side==='sub'?'ship':'sub';pref=side;store.set('subhunt-side',side);begin({g:rid(6),seed:(Math.random()*1e9)|0},side,true);return}startTwo(true,true)};
+$('btnLobby').onclick=()=>{dismissed=gid;W=null;gid='';solo=false;$('ovEnd').hidden=true;$('ovLobby').hidden=false;pres({st:'lobby',lv:null});lobby()};
+
+// ---------- canvas ----------
+const cv=$('cv'),cx=cv.getContext('2d');let scale=1;
+function size(){const r=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);scale=cv.width/C.W;}
+addEventListener('resize',size);size();
+const toWorld=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*C.W,(e.clientY-r.top)/r.height*C.H]};
+const SURF=C.SURF,{yOf,dOf,YMIN,YMAX}=S;
+const snapD=y=>clamp(Math.round(dOf(y)/10)*10,C.DMIN,C.DMAX);
+
+// ---------- input ----------
+// subs: drag to draw a course through the water; hold, then drag outward to aim a torpedo
+// ships: drag sideways to send a ship somewhere, drag down to drop a depth charge set to go off at that depth, tap to stop
+function unitAt(x,y){let b=null,bd=1e9;
+  if(side==='sub'){for(const u of W.subs){if(!u.alive)continue;const d=dist(x,y,u.x,u.y);if(d<30&&d<bd){bd=d;b=u}}}
+  else if(y>SURF-46&&y<SURF+34){for(const u of W.ships){if(!u.alive)continue;const d=Math.abs(x-u.x);if(d<30&&d<bd){bd=d;b=u}}}
+  return b}
+cv.addEventListener('pointerdown',e=>{if(!W||over)return;if(gameT()<=0&&performance.now()<t0)return;const [x,y]=toWorld(e);const u=unitAt(x,y);if(!u){drag=null;return}
+  cv.setPointerCapture(e.pointerId);drag={kind:'pending',u,sx:x,sy:y,st:performance.now(),x,y,pts:[[u.x,u.y]]}});
+cv.addEventListener('pointermove',e=>{if(!drag||!W)return;const [x,y]=toWorld(e);drag.x=x;drag.y=y;
+  if(drag.kind==='pending'&&dist(x,y,drag.sx,drag.sy)>9)drag.kind=side==='sub'?(performance.now()-drag.st>360?'aim':'route'):'ship';
+  if(drag.kind==='route'){const l=drag.pts[drag.pts.length-1];const p=[clamp(x,14,C.W-14),clamp(y,YMIN,YMAX)];if(dist(p[0],p[1],l[0],l[1])>=9)drag.pts.push(p)}});
+const shipMode=d=>{const dx=d.x-d.sx,dy=d.y-d.sy;return dy>18&&dy>Math.abs(dx)*0.8?'charge':'move'};
+cv.addEventListener('pointerup',()=>{if(!drag||!W){drag=null;return}const d=drag;drag=null;const t=gameT(),u=d.u;if(!u.alive)return;
+  if(d.kind==='aim'){const L=dist(u.x,u.y,d.x,d.y);if(L<24)return;
+    if(u.torps<=0){note('No torpedoes left',u.x,u.y);return}if(t<u.cd){note('Reloading…',u.x,u.y);return}
+    if(S.fireTorp(W,u,Math.atan2(d.y-u.y,d.x-u.x),t))buzz(60);return}
+  if(d.kind==='route'){if(d.pts.length>=2)u.route=d.pts.slice(1);return}
+  if(d.kind==='ship'){if(shipMode(d)==='charge'){const dep=snapD(Math.max(d.y,YMIN));
+      if(S.dropCharge(W,u,dep,t)){buzz(40);note('Charge set for '+dep+' m',u.x,SURF-40)}else note(u.charges<=0?'Out of charges':'Reloading…',u.x,SURF-40)}
+    else u.tx=clamp(d.x,20,C.W-20);return}
+  if(d.kind==='pending'&&side==='ship'){u.tx=clamp(u.x+u.v*Math.abs(u.v)/(2*C.SHIP_A),20,C.W-20);note('Ship '+(u.id+1)+' stopping',u.x,SURF-40)}});
+cv.addEventListener('pointercancel',()=>{drag=null});
+function note(text,x,y){msg={text,x,y,t:gameT()}}
+
+// ---------- the loop ----------
+const gameT=()=>W?Math.round(W.t):0;
+function frame(now){requestAnimationFrame(frame);if(!W){drawIdle(now);return}
+  const real=now-t0;lastNow=now;
+  // holding still on a sub arms a torpedo
+  if(drag&&drag.kind==='pending'&&side==='sub'&&performance.now()-drag.st>360){drag.kind='aim';buzz(25)}
+  if(real>=0&&!over){
+    // the game clock follows real time (both phones started together), so a phone that stalled catches up in small steps
+    let behind=Math.min(real,C.DUR)-W.t,n=0;const o=solo?null:present().find(p=>p.pid!==pid&&p.p&&p.p.lv&&p.p.lv.g===gid);if(o)S.applyRemote(W,side,o.p.lv);
+    while(behind>0&&n<400){const d=Math.min(33,behind);behind-=d;n++;
+      if(solo)S.stepAll(W,d,{ships:side==='sub'?(w,t,dd)=>S.cpuShips(w,t,dd,cpuMem):null,subs:side==='ship'?(w,t,dd)=>S.cpuSubs(w,t,dd,cpuMem):null});else S.step2(W,side,d)}
+    if(behind>0)W.t+=behind; // more than ~13 s behind: jump
+    if(!solo){
+      if(now-lastShare>100){lastShare=now;pres({lv:{g:gid,...S.shareOf(W,side)}})}
+      // the other player left: the game ends
+      if(!present().some(p=>p.pid!==pid)&&!over&&W.t>2000){over={who:side==='sub'?'subs':'ships',why:'Your opponent left'};endAt=now}}
+    if(W.t>=C.DUR)W.t=C.DUR;
+    const w=S.winner(W);
+    if(w&&endAt==null)endAt=now;
+    if(endAt!=null&&now-endAt>(solo?1400:1600))over={who:S.winner(W)||w,why:''};
+    if(over)showEnd();
+  }
+  draw(real,now);hud();
+}
+requestAnimationFrame(frame);
+function hud(){if(!W){$('clock').textContent='';$('hud').textContent='';return}const n=S.counts(W),left=Math.max(0,C.DUR-W.t);
+  $('clock').textContent=Math.floor(left/60000)+':'+String(Math.floor(left/1000)%60).padStart(2,'0');
+  const extra=side==='sub'?'Torpedoes '+W.subs.reduce((a,s)=>a+(s.alive?s.torps:0),0):'Charges '+W.ships.reduce((a,s)=>a+(s.alive?s.charges:0),0);
+  $('hud').textContent='Ships '+n.ships+' · Subs '+n.subs+' · '+extra}
+function showEnd(){if(!$('ovEnd').hidden)return;const w=over.who,mine=(w==='subs'&&side==='sub')||(w==='ships'&&side==='ship'),n=S.counts(W);
+  $('eT').textContent=over.why?over.why:mine?'You win!':'You lose';
+  $('eP').textContent=w==='subs'?'The subs sank every ship.':n.subs===0?'The ships hunted down every sub.':'The convoy held out until time ran out.';
+  $('eS').textContent='Ships sunk: '+(3-n.ships)+' · Subs sunk: '+(3-n.subs)+' · Torpedoes fired: '+W.torps.length+' · Charges dropped: '+W.charges.length;
+  const can=solo||isHost();$('btnAgain').disabled=!can;$('btnSwap').disabled=!can;$('btnAgain').textContent=can?'Play again':'Waiting for host…';
+  $('ovEnd').hidden=false;buzz(mine?[60,60,60]:200)}
+
+// ---------- drawing ----------
+function txt(s,x,y,size,col,align,font){cx.font=(font||'800 ')+size+'px '+(font?'"Lilita One"':'Nunito')+',sans-serif';cx.fillStyle=col;cx.textAlign=align||'center';cx.textBaseline='middle';cx.fillText(s,x,y)}
+const circle=(x,y,r)=>{cx.beginPath();cx.arc(x,y,r,0,Math.PI*2)};
+// sky, sea and seabed, seen from the side
+function scene(now){
+  let g=cx.createLinearGradient(0,0,0,SURF);g.addColorStop(0,'#203a66');g.addColorStop(0.65,'#6b6f9c');g.addColorStop(1,'#f0a77a');cx.fillStyle=g;cx.fillRect(0,0,C.W,SURF);
+  cx.fillStyle='#ffe3b3';circle(306,52,12);cx.fill();cx.fillStyle='#ffe3b333';circle(306,52,20);cx.fill();
+  cx.fillStyle='#ffffff26';for(const [x,y,w] of [[50,40,60],[190,62,80],[320,30,50]]){const dx=((now/400)+x)%(C.W+120)-60;cx.beginPath();cx.ellipse(dx,y,w/2,7,0,0,Math.PI*2);cx.fill();cx.beginPath();cx.ellipse(dx+w*0.15,y-6,w/4,6,0,0,Math.PI*2);cx.fill()}
+  g=cx.createLinearGradient(0,SURF,0,C.H);g.addColorStop(0,'#1f6f9a');g.addColorStop(0.35,'#0e3f63');g.addColorStop(1,'#04121f');cx.fillStyle=g;cx.fillRect(0,SURF,C.W,C.H-SURF);
+  // light from the surface
+  cx.fillStyle='#ffffff08';for(let i=0;i<5;i++){const x=40+i*75+Math.sin(now/3000+i)*12;cx.beginPath();cx.moveTo(x-10,SURF);cx.lineTo(x+14,SURF);cx.lineTo(x+60,SURF+260);cx.lineTo(x+20,SURF+260);cx.fill()}
+  // depth lines and scale
+  cx.lineWidth=1;for(let d=50;d<=300;d+=50){const y=yOf(d);cx.strokeStyle='#ffffff10';cx.setLineDash([2,6]);cx.beginPath();cx.moveTo(30,y);cx.lineTo(C.W,y);cx.stroke();cx.setLineDash([]);txt(d+' m',4,y,9,'#ffffff66','left')}
+  // the bottom
+  cx.fillStyle='#2b2a26';cx.beginPath();cx.moveTo(0,C.H);for(let x=0;x<=C.W;x+=20)cx.lineTo(x,yOf(300)+16+Math.sin(x*0.07)*4+Math.sin(x*0.19)*3);cx.lineTo(C.W,C.H);cx.fill();
+  // the surface, with small waves
+  cx.strokeStyle='#bfe6ff';cx.lineWidth=2;cx.beginPath();for(let x=0;x<=C.W;x+=6){const y=SURF+Math.sin(x*0.08+now/500)*1.5;x?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke();
+}
+function drawIdle(now){cx.setTransform(scale,0,0,scale,0,0);scene(now)}
+// a ship seen from the side, facing the way it is going
+function ship(s,t,mine,now){
+  const face=Math.abs(s.v)>0.001?Math.sign(s.v):Math.sign(s.tx-s.x)||1;s.face=Math.abs(s.v)>0.001?face:(s.face||face);
+  let sink=0,tilt=0,alpha=1;if(!s.alive){const k=clamp((t-s.sunkT)/5000,0,1);sink=k*60;tilt=k*0.5*s.face;alpha=1-k*0.85;}
+  cx.save();cx.globalAlpha=alpha;cx.translate(s.x,SURF-0.5+sink+Math.sin(now/600+s.id)*0.8);cx.rotate(tilt);cx.scale(s.face,1);
+  // a destroyer, bow to the right: raked bow, gun turrets fore and aft, bridge, funnel and a radar mast
+  const P=(pts,col)=>{cx.fillStyle=col;cx.beginPath();pts.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.closePath();cx.fill()};
+  P([[-22,-3],[6,-3],[12,-5],[24,-6],[19,4],[-20,4],[-22,0]],'#8796a4');             // hull
+  P([[-21,1],[21.5,1],[20.8,2.6],[-20.6,2.6]],'#2a3038');                               // boot topping
+  P([[-20.6,2.6],[20.8,2.6],[19,4],[-20,4]],'#8e3b30');                                 // below the waterline
+  P([[-22,-3],[6,-3],[12,-5],[24,-6],[23.4,-4.8],[12,-3.8],[6,-1.9],[-22,-1.9]],'#6b7886'); // deck edge
+  P([[-12,-3],[-6,-3],[-6,-6.5],[-12,-6.5]],'#a3b0bc');                                // aft deckhouse
+  P([[-5,-3],[11,-3],[11,-8],[9,-8],[8,-12.5],[1,-12.5],[1,-8],[-5,-8]],'#b3bfca');     // superstructure and bridge
+  cx.fillStyle='#2a3038';cx.fillRect(2,-11.5,6,1.4);                                    // bridge windows
+  P([[-3.5,-8],[1,-8],[0,-15],[-4.8,-15]],'#7c8996');cx.fillStyle='#1f242b';cx.fillRect(-5,-16.2,5.2,1.6); // funnel
+  cx.strokeStyle='#c9d4de';cx.lineWidth=1;cx.beginPath();cx.moveTo(4.5,-12.5);cx.lineTo(5,-25);cx.moveTo(2,-12.5);cx.lineTo(5,-21);cx.moveTo(2,-21);cx.lineTo(8,-21);cx.stroke();
+  cx.fillStyle='#c9d4de';cx.fillRect(3,-25.5,5,1.6);                                    // radar
+  const turret=(x,y,dir)=>{cx.fillStyle='#9aa7b4';cx.beginPath();cx.moveTo(x-3.5,y);cx.lineTo(x-3,y-3.2);cx.lineTo(x+3,y-3.2);cx.lineTo(x+3.8,y);cx.closePath();cx.fill();
+    cx.strokeStyle='#5d6b78';cx.lineWidth=1.3;cx.beginPath();cx.moveTo(x+dir*3,y-2);cx.lineTo(x+dir*10,y-3.2);cx.stroke()};
+  turret(15.5,-4.8,1);turret(-16,-3,-1);
+  if(s.alive){cx.fillStyle='#1f6f9acc';cx.fillRect(-24,2.6,50,6)}                      // the sea over the hull below the waterline
+  cx.restore();cx.globalAlpha=1;
+  if(!s.alive){if(t-s.sunkT<1200){const q=(t-s.sunkT)/1200;cx.fillStyle='rgba(255,180,70,'+(1-q)+')';circle(s.x,SURF-4,10+q*30);cx.fill();cx.fillStyle='rgba(255,255,255,'+(0.8*(1-q))+')';circle(s.x,SURF-4,5+q*14);cx.fill()}return}
+  if(Math.abs(s.v)>0.004){cx.strokeStyle='#ffffffaa';cx.lineWidth=1.5;for(let i=1;i<=3;i++){cx.beginPath();cx.moveTo(s.x-s.face*(21+i*7),SURF-1);cx.lineTo(s.x-s.face*(25+i*7),SURF-3+i%2*2);cx.stroke()}}
+  txt(String(s.id+1),s.x,SURF-35,11,mine?'#ffffff':'#ffffffaa');
+  if(mine){for(let k=0;k<s.charges;k++){cx.fillStyle='#ffb347';cx.fillRect(s.x-15+k*3,SURF-46,2,4)}
+    if(t<s.cd){cx.strokeStyle='#ffb347aa';cx.lineWidth=2;cx.beginPath();cx.arc(s.x,SURF-35,9,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-(s.cd-t)/C.CH_CD));cx.stroke()}
+    if(Math.abs(s.tx-s.x)>4){cx.strokeStyle='#ffffff66';cx.setLineDash([4,5]);cx.lineWidth=1.5;cx.beginPath();cx.moveTo(s.x,SURF-20);cx.lineTo(s.tx,SURF-20);cx.stroke();cx.setLineDash([]);
+      cx.fillStyle='#ffffffaa';cx.beginPath();cx.moveTo(s.tx,SURF-28);cx.lineTo(s.tx,SURF-12);cx.lineTo(s.tx+7,SURF-24);cx.lineTo(s.tx,SURF-20);cx.fill()}}}
+// a sub seen from the side, tilted as it climbs or dives
+function sub(s,t,now){
+  const face=Math.cos(s.h)<0?-1:1,pitch=clamp(Math.atan2(Math.sin(s.h),Math.abs(Math.cos(s.h))),-0.6,0.6)*(s.route.length?1:0.3);
+  cx.save();cx.translate(s.x,s.y);cx.scale(face,1);cx.rotate(pitch);cx.globalAlpha=s.alive?1:0.45;
+  cx.fillStyle=s.alive?'#4f8fb0':'#3a3f42';cx.beginPath();cx.ellipse(0,0,15,5,0,0,Math.PI*2);cx.fill();
+  cx.fillRect(-4,-9,8,5);cx.fillStyle='#2c5873';cx.fillRect(-15,-1,3,2);cx.beginPath();cx.moveTo(-14,0);cx.lineTo(-19,-4);cx.lineTo(-19,4);cx.fill();
+  cx.fillStyle='#d8f3ff';circle(9,-1,1.3);cx.fill();cx.restore();cx.globalAlpha=1;
+  if(!s.alive){for(let i=0;i<3;i++){const b=((now/700)+i/3)%1;cx.strokeStyle='rgba(200,230,255,'+(0.5*(1-b))+')';cx.lineWidth=1;circle(s.x+Math.sin(i*2.3)*6,s.y-b*40,1.5+b*2);cx.stroke()}
+    if(t-s.sunkT<1000){const q=(t-s.sunkT)/1000;cx.fillStyle='rgba(255,200,120,'+(1-q)+')';circle(s.x,s.y,8+q*20);cx.fill()}return}
+  if(s.route.length){cx.fillStyle='#d8f3ff55';for(let i=1;i<=3;i++){circle(s.x-Math.cos(s.h)*(16+i*6),s.y-Math.sin(s.h)*(16+i*6)+Math.sin(now/200+i)*1.5,1+i*0.4);cx.fill()}}
+  txt(Math.round(S.depthOf(s))+' m',s.x,s.y-17,11,'#ffffff');
+  for(let k=0;k<s.torps;k++){cx.fillStyle=t>=s.cd?'#ffffff':'#ffffff55';cx.fillRect(s.x-8+k*6,s.y+9,4,3)}
+  if(t-s.pingT<1800){const q=(t-s.pingT)/1800;cx.strokeStyle='rgba(255,179,71,'+(1-q)+')';cx.lineWidth=2;circle(s.x,s.y,20+q*24);cx.stroke();txt('Detected!',s.x,s.y+22,11,'rgba(255,179,71,'+(1-q*0.6)+')')}}
+function route(u){if(!u.route.length)return;cx.setLineDash([5,6]);cx.strokeStyle='#4fe0c688';cx.lineWidth=2;cx.beginPath();cx.moveTo(u.x,u.y);for(const p of u.route)cx.lineTo(p[0],p[1]);cx.stroke();cx.setLineDash([]);const e=u.route[u.route.length-1];cx.fillStyle='#4fe0c6';circle(e[0],e[1],3);cx.fill()}
+function torp(tp,t){
+  if(tp.dead){const at=tp.endT||t,p=S.torpPos(tp,at);
+    if(tp.hitT){if(t-tp.hitT<900){const q=(t-tp.hitT)/900;cx.fillStyle='rgba(255,220,120,'+(1-q)+')';circle(p.x,SURF,8+q*30);cx.fill()}}
+    else if(p.surf&&t-at<900){const q=(t-at)/900;cx.strokeStyle='rgba(230,248,255,'+(1-q)+')';cx.lineWidth=2;for(let i=-1;i<=1;i++){cx.beginPath();cx.moveTo(p.x+i*3,SURF);cx.lineTo(p.x+i*9,SURF-6-q*16);cx.stroke()}}
+    return}
+  const p=S.torpPos(tp,t);let fx=tp.x,fy=tp.y;
+  if(side==='ship'){if(!S.wakeSeen(tp,t))return;const ky=SURF+C.WAKE;if(fy>ky){const sn=Math.sin(tp.a),k=(tp.y-ky)/-sn;fx=tp.x+Math.cos(tp.a)*k;fy=ky}}
+  cx.strokeStyle='#ffffff40';cx.lineWidth=2;cx.beginPath();cx.moveTo(fx,fy);cx.lineTo(p.x,p.y);cx.stroke();
+  cx.fillStyle='#ffffffcc';for(let i=1;i<=4;i++){circle(p.x-Math.cos(tp.a)*i*5+Math.sin(t/90+i)*1.2,p.y-Math.sin(tp.a)*i*5,1+i*0.3);cx.fill()}
+  cx.save();cx.translate(p.x,p.y);cx.rotate(tp.a);cx.fillStyle=p.armed?'#ffffff':'#c9d4de';cx.fillRect(-4,-1.5,8,3);cx.restore()}
+// a depth charge: sinking, with the depth it goes off at written beside it for both players
+function charge(c,t){const bt=S.boomT(c),cy=yOf(c.d);
+  if(t<bt){if(t-c.t0<700){const q=(t-c.t0)/700;cx.strokeStyle='rgba(255,255,255,'+(1-q)+')';cx.lineWidth=2;cx.beginPath();cx.moveTo(c.x-4,SURF);cx.lineTo(c.x-8,SURF-6-q*10);cx.moveTo(c.x+4,SURF);cx.lineTo(c.x+8,SURF-6-q*10);cx.stroke()}
+    const y=S.chargeY(c,t);
+    cx.strokeStyle='#ffb34799';cx.lineWidth=1.5;cx.setLineDash([4,4]);cx.beginPath();cx.moveTo(c.x-C.CH_R,cy);cx.lineTo(c.x+C.CH_R,cy);cx.stroke();cx.setLineDash([2,5]);cx.beginPath();cx.moveTo(c.x,y);cx.lineTo(c.x,cy);cx.stroke();cx.setLineDash([]);
+    cx.fillStyle='#ffb3471a';circle(c.x,cy,C.CH_R);cx.fill();
+    cx.fillStyle='#2b2b2b';cx.fillRect(c.x-3,y-4,6,8);cx.fillStyle='#ffb347';cx.fillRect(c.x-3,y-1,6,2);
+    txt(c.d+' m',c.x+C.CH_R+3,cy,11,'#ffd28a','left')}
+  else if(t-bt<1100){const q=(t-bt)/1100;cx.fillStyle='rgba(230,245,255,'+(0.75*(1-q))+')';circle(c.x,cy,C.CH_R*(0.4+q*0.7));cx.fill();cx.strokeStyle='rgba(255,179,71,'+(1-q)+')';cx.lineWidth=3;circle(c.x,cy,C.CH_R*(0.6+q*0.6));cx.stroke();
+    if(q<0.6){cx.fillStyle='rgba(255,255,255,'+(0.6-q)+')';cx.fillRect(c.x-6,SURF-14*(1-q),12,14*(1-q))}}}
+function draw(real,now){cx.setTransform(scale,0,0,scale,0,0);const t=W.t;scene(now);
+  if(side==='ship'){
+    // sonar: pings spreading down from each ship, and the rough contacts they found
+    const since=t-W.lastPing;if(real>=0&&since<1500)for(const s of W.ships)if(s.alive){cx.strokeStyle='rgba(255,179,71,'+(0.35*(1-since/1500))+')';cx.lineWidth=2;cx.beginPath();cx.arc(s.x,SURF,since/1500*C.SONAR_R,0,Math.PI);cx.stroke()}
+    for(const c of W.contacts){const a=1-(t-c.t)/10000;if(a<=0)continue;cx.strokeStyle='rgba(255,179,71,'+a+')';cx.lineWidth=2;cx.setLineDash([3,3]);circle(c.x,c.y,15);cx.stroke();cx.setLineDash([]);
+      cx.fillStyle='rgba(255,179,71,'+a*0.22+')';circle(c.x,c.y,15);cx.fill();txt('~'+c.d+' m',c.x,c.y+23,11,'rgba(255,200,120,'+a+')')}
+    // a torpedo launch is heard: where it came from
+    for(const tp of W.torps)if(t-tp.t0<4000){const a=1-(t-tp.t0)/4000;cx.strokeStyle='rgba(255,90,90,'+a+')';cx.lineWidth=2;circle(tp.x,tp.y,8+(t-tp.t0)/220);cx.stroke();if(t-tp.t0<2500)txt('launch!',tp.x,tp.y-18,10,'rgba(255,130,130,'+a+')')}
+    for(const s of W.subs)if(!s.alive)sub(s,t,now);
+  }else{for(const s of W.subs)if(s.alive)route(s);for(const s of W.subs)sub(s,t,now)}
+  for(const c of W.charges)charge(c,t);
+  for(const tp of W.torps)torp(tp,t);
+  for(const s of W.ships)ship(s,t,side==='ship',now);
+  // what is being drawn or aimed
+  if(drag&&drag.kind==='route'){cx.strokeStyle='#4fe0c6';cx.lineWidth=3;cx.beginPath();drag.pts.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.lineTo(clamp(drag.x,14,C.W-14),clamp(drag.y,YMIN,YMAX));cx.stroke()}
+  if(drag&&drag.kind==='aim'){const u=drag.u,a=Math.atan2(drag.y-u.y,drag.x-u.x),ok=u.torps>0&&t>=u.cd,col=ok?'#ffffff':'#ff7a7a';
+    const fake={x:u.x,y:u.y,a,t0:0},end=S.torpPos(fake,1e9),arm=S.torpPos(fake,C.ARM/C.TORP_V);
+    cx.strokeStyle=col;cx.lineWidth=3;cx.beginPath();cx.moveTo(u.x,u.y);cx.lineTo(drag.x,drag.y);cx.stroke();
+    cx.setLineDash([4,6]);cx.lineWidth=1.5;cx.beginPath();cx.moveTo(arm.x,arm.y);cx.lineTo(end.x,end.y);cx.stroke();cx.setLineDash([]);
+    cx.fillStyle=col;circle(arm.x,arm.y,3);cx.fill();
+    if(end.surf){cx.strokeStyle=end.armed?'#ffd28a':'#ff7a7a';cx.lineWidth=2;cx.beginPath();cx.moveTo(end.x-6,SURF-6);cx.lineTo(end.x+6,SURF+6);cx.moveTo(end.x+6,SURF-6);cx.lineTo(end.x-6,SURF+6);cx.stroke()}
+    txt(!ok?(u.torps<=0?'No torpedoes':'Reloading…'):end.surf&&!end.armed?'Too close: won’t arm':'Release to fire',u.x,u.y+24,12,col)}
+  if(drag&&drag.kind==='pending'&&side==='sub'){const k=clamp((performance.now()-drag.st)/360,0,1);cx.strokeStyle='#ffffff';cx.lineWidth=3;cx.beginPath();cx.arc(drag.u.x,drag.u.y,22,-Math.PI/2,-Math.PI/2+Math.PI*2*k);cx.stroke()}
+  if(drag&&drag.kind==='ship'){const u=drag.u;
+    if(shipMode(drag)==='charge'){const dep=snapD(Math.max(drag.y,YMIN)),y=yOf(dep),ok=u.charges>0&&t>=u.cd,col=ok?'#ffb347':'#ff7a7a';
+      cx.strokeStyle=col;cx.lineWidth=2;cx.setLineDash([3,4]);cx.beginPath();cx.moveTo(u.x,SURF+6);cx.lineTo(u.x,y);cx.stroke();cx.beginPath();cx.moveTo(u.x-C.CH_R,y);cx.lineTo(u.x+C.CH_R,y);cx.stroke();cx.setLineDash([]);
+      cx.strokeStyle=col+'88';circle(u.x,y,C.CH_R);cx.stroke();txt(ok?dep+' m':u.charges<=0?'Out of charges':'Reloading…',u.x+C.CH_R+4,y,13,col,'left')}
+    else{const x=clamp(drag.x,20,C.W-20);cx.strokeStyle='#ffffff';cx.lineWidth=2;cx.setLineDash([4,5]);cx.beginPath();cx.moveTo(u.x,SURF-20);cx.lineTo(x,SURF-20);cx.stroke();cx.setLineDash([]);
+      cx.fillStyle='#ffffff';cx.beginPath();cx.moveTo(x,SURF-30);cx.lineTo(x,SURF-10);cx.lineTo(x+8,SURF-25);cx.lineTo(x,SURF-20);cx.fill()}}
+  if(msg&&t-msg.t<1800)txt(msg.text,clamp(msg.x,90,270),clamp(msg.y-30,20,C.H-20),13,'#ffffff');
+  // countdown and first tips
+  if(real<0){cx.fillStyle='#04101cb0';cx.fillRect(0,0,C.W,C.H);txt('You are the',180,230,18,'#9fbad6');txt(side==='sub'?'SUBS':'SHIPS',180,270,46,side==='sub'?'#4fe0c6':'#ff7a59','center','400 ');
+    txt(side==='sub'?'Sink every ship in 5 minutes':'Hold out for 5 minutes, or sink every sub',180,312,14,'#ffffff');txt(String(Math.ceil(-real/1000)),180,370,40,'#ffffff','center','400 ')}
+  else if(t<10000&&!(msg&&t-msg.t<1800)){const tip=side==='sub'?['Drag from a sub to draw its course','Hold a sub, drag out, release: torpedo','Aim where the ship will be when it gets there']:['Drag a ship sideways to send it there','Drag down from a ship: depth charge','Orange rings are sonar contacts'];
+    cx.globalAlpha=clamp((10000-t)/1000,0,1);cx.fillStyle='#04101cc0';cx.fillRect(24,12,312,66);tip.forEach((s,i)=>txt(s,180,28+i*20,12,'#ffffff'));cx.globalAlpha=1}
+}
+</script>
+<script>
+// No page zoom at all: games are all taps, and a zoomed page breaks the layout.
+// iPhone Safari ignores user-scalable=no, so block pinch, double-tap, trackpad pinch and ctrl +/- here too.
+(()=>{const no=e=>e.preventDefault(),o={passive:false};
+for(const ev of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,no,o);
+document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},o);
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},o);
+let last=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-last<350&&!e.target.closest('input,textarea,button,select,a,label'))e.preventDefault();last=n},o);
+addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},o);
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))e.preventDefault()});})();
+</script>
+</body>
+</html>

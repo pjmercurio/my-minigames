@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Sky Duel</title>
+<meta name="claude:search" content="A real-time two-player flappy-style race for phones. Both players tap to flap their bird through the same course of brick towers at the same moment and see each other's bird as a ghost. Last bird flying, or the one with more towers passed, wins the round. Dusk sky, chunky cartoon birds, rematch button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful arcade duel, two friends trash-talking
+   IDEA: a pocket handheld cabinet with a dusk sky inside
+   PICTURE: the live game canvas itself, birds racing through brick towers
+   COLOUR and TYPE: deep plum housing, sunset sky, gold you vs teal rival; Lilita One + Nunito
+   LAYOUT: scoreboard strip, tall canvas, overlay cards for lobby/results */
+:root{color-scheme:dark;--bg:#1d1330;--panel:#2a1d45;--ink:#fff6e6;--mute:#c9b8e8;--me:#ffc23d;--op:#4fe0c6;--hot:#ff5d73}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.bar{width:100%;max-width:520px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:10px 14px 8px}
+.pl{display:flex;flex-direction:column;line-height:1.1}
+.pl.r{text-align:right;align-items:flex-end}
+.pl b{font:400 15px 'Lilita One',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pl span{font:400 28px 'Lilita One',sans-serif}
+.pl small{font-size:13px;color:var(--mute)}
+.me b,.me span{color:var(--me)}.op b,.op span{color:var(--op)}
+.vs{font:400 18px 'Lilita One',sans-serif;color:var(--mute)}
+.stage{position:relative;flex:1;width:100%;display:flex;justify-content:center;align-items:flex-start;padding:0 10px 10px;min-height:0}
+.box{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;border-radius:18px;overflow:hidden;box-shadow:0 0 0 4px #3b2a60,0 18px 40px #0008}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:#1d133088;transition:opacity .2s}
+.ov[hidden]{display:none}
+.card{background:var(--panel);border-radius:16px;padding:20px 18px;width:100%;max-width:300px;text-align:center;box-shadow:0 10px 30px #0007;border:2px solid #4a3775}
+.card h1{font:400 38px/1.05 'Lilita One',sans-serif;margin:0 0 4px;color:var(--me);text-shadow:0 3px 0 #b5520f}
+.card h2{font:400 28px/1.1 'Lilita One',sans-serif;margin:0 0 6px}
+.card p{margin:6px 0 12px;color:var(--mute);font-size:15px}
+label{display:block;text-align:left;font-size:13px;color:var(--mute);margin-bottom:4px}
+input{width:100%;font:800 16px Nunito,sans-serif;padding:11px 12px;border-radius:10px;border:2px solid #4a3775;background:#1d1330;color:var(--ink);margin-bottom:12px}
+input:focus,button:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+button{font:400 20px 'Lilita One',sans-serif;min-height:48px;width:100%;border:0;border-radius:12px;background:var(--me);color:#3a1d00;box-shadow:0 4px 0 #b5520f;cursor:pointer;margin-top:6px}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #b5520f}
+button.ghost{background:transparent;color:var(--mute);box-shadow:none;border:2px solid #4a3775;font-size:16px}
+button:disabled{opacity:.5}
+.who{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:14px;padding:8px 10px;border-radius:10px;background:#1d1330;margin:4px 0}
+.who i{font-style:normal;color:var(--mute);font-weight:600}
+.status{font-size:13px;color:var(--mute);margin-top:10px;min-height:18px}
+.big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 96px 'Lilita One',sans-serif;color:#fff;text-shadow:0 6px 0 #0006;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.ov{transition:none}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="pl me"><b id="nMe">You</b><span id="sMe">0</span></div>
+  <div class="vs">VS</div>
+  <div class="pl op r"><b id="nOp">Waiting…</b><span id="sOp">–</span></div>
+</div>
+<div class="stage"><div class="box" id="box">
+  <canvas id="cv" width="360" height="640" aria-label="Game area: tap to flap"></canvas>
+  <div class="big" id="cd"></div>
+  <div class="ov" id="ovLobby"><div class="card">
+    <h1>Sky Duel</h1>
+    <p>Tap to flap. Same towers, same time. Last bird flying wins.</p>
+    <label for="nm">Your name</label>
+    <input id="nm" maxlength="14" autocomplete="off" placeholder="Your name">
+    <div id="roster"></div>
+    <button id="btnReady">I'm ready</button>
+    <button class="ghost" id="btnSolo">Practice solo</button>
+    <div class="status" id="st">Connecting…</div>
+  </div></div>
+  <div class="ov" id="ovEnd" hidden><div class="card">
+    <h2 id="endT">You win!</h2>
+    <p id="endP"></p>
+    <button id="btnAgain">Rematch</button>
+    <button class="ghost" id="btnLobby">Back to lobby</button>
+  </div></div>
+</div></div>
+
+<script>
+{
+// ---------- constants & helpers ----------
+const W=360,H=640,GROUND=584,BX=96,R=13,PW=62,GAP=158,SP=212,G=0.36,FLAP=-6.4;
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d');
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const rngOf=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const clean=s=>String(s??'').replace(/[^\p{L}\p{N} _.\-!?']/gu,'').slice(0,14);
+
+// ---------- local state ----------
+let room=null,meP=null,peers=[],round=0,mode='lobby'; // lobby | count | play | dead | end
+let solo=false,seed=1,rng,pipes=[],d=0,spd=2.4,f=0,by=H*0.42,vy=0,score=0,alive=true,deadF=0,cdEnd=0,lastPres=0;
+let ghostY=H*0.42,oppEnd=null;
+$('nm').value=clean(store.get('skyduel-name')||'');
+const myName=()=>clean($('nm').value)||'Player';
+$('nm').addEventListener('input',()=>{store.set('skyduel-name',$('nm').value);pres({n:myName()});hud()});
+
+// ---------- room (platform, or a local BroadcastChannel stand-in for testing) ----------
+function mockRoom(){
+  const bc=new BroadcastChannel('skyduel'),id=Math.random().toString(36).slice(2,10),map=new Map(),subs=[];let mine={};
+  const snap=()=>[{peer:id,isMe:true,sameTab:true,kind:'viewer',presence:mine},...[...map.values()].filter(p=>Date.now()-p.t<3000).map(p=>({peer:p.id,isMe:false,sameTab:false,kind:'viewer',presence:p.pr}))];
+  const fire=()=>subs.forEach(fn=>fn({peers:snap()}));
+  bc.onmessage=e=>{map.set(e.data.id,{id:e.data.id,pr:e.data.pr,t:Date.now()});fire()};
+  setInterval(()=>{bc.postMessage({id,pr:mine});fire()},500);
+  return{presence(p){mine={...mine,...p};for(const k in p)if(p[k]===null)delete mine[k];bc.postMessage({id,pr:mine});return Promise.resolve()},
+    onPeers(fn){subs.push(fn);setTimeout(fire,0);return()=>{}},peers:snap,onConnection(fn){setTimeout(()=>fn(true),0);return()=>{}}};
+}
+let presQ={};
+function pres(p){Object.assign(presQ,p);if(!room)return;const q=presQ;presQ={};room.presence(q).catch(()=>{})}
+(async()=>{
+  let r=null;
+  try{r=window.claude?.use?await window.claude.use('room'):(location.protocol==='file:'||location.hostname==='localhost'?mockRoom():null)}catch(e){r=null}
+  if(!r){$('st').textContent='Live play isn\'t available in this view. Practice solo works.';return}
+  room=r;pres({n:myName(),st:'lobby',r:0});
+  room.onPeers(ch=>{peers=ch.peers;sync()},()=>{room=null;$('st').textContent='Lost connection. Practice solo still works.'});
+})();
+
+// ---------- who's playing ----------
+function players(){
+  const v=peers.filter(p=>p.kind==='viewer').slice().sort((a,b)=>a.peer<b.peer?-1:1);
+  const me=v.find(p=>p.sameTab),others=v.filter(p=>!p.sameTab);
+  const opp=others.find(p=>p.presence.st&&p.presence.st!=='lobby')||others[0]||null;
+  return{me,opp,host:me&&opp?me.peer<opp.peer:true,extra:others.length};
+}
+function sync(){
+  const{me,opp,host}=players();meP=me;
+  const op=opp?.presence||{};
+  // roster
+  const rs=$('roster');rs.replaceChildren();
+  if(opp){const row=document.createElement('div');row.className='who';const a=document.createElement('span');a.textContent=clean(op.n)||'Friend';a.style.color='var(--op)';const b=document.createElement('i');b.textContent=op.st==='ready'?'Ready!':op.st==='play'||op.st==='dead'?'In a round':'Not ready';row.append(a,b);rs.append(row)}
+  if(mode==='lobby')$('st').textContent=!opp?'Waiting for your friend to open this page…':myReady?(op.st==='ready'?'Starting…':'Waiting for '+(clean(op.n)||'your friend')+' to tap ready'):'Your friend is here. Tap ready!';
+  // start logic
+  if(myReady&&opp&&(mode==='lobby'||mode==='end')){
+    if(host&&op.st==='ready'){const nr=Math.max(round,+op.r||0)+1,sd=(Math.random()*1e9)|0;pres({go:{r:nr,s:sd}});begin(nr,sd)}
+    else if(!host&&op.go&&+op.go.r>round&&(op.st==='play'||op.st==='ready'))begin(+op.go.r,+op.go.s|0);
+  }
+    if(opp&&+op.r===round&&op.st==='dead'&&op.res)oppEnd={sc:+op.res.sc||0,f:+op.res.f||0};
+  if(mode==='dead'&&!opp&&!solo)oppEnd={sc:-1,f:0};
+  if(mode==='dead'&&oppEnd)finish();
+  hud();
+}
+let myReady=false;
+$('btnReady').onclick=()=>{myReady=!myReady;solo=false;$('btnReady').textContent=myReady?'Not ready':'I\'m ready';pres({n:myName(),st:myReady?'ready':'lobby',r:round});sync()};
+$('btnSolo').onclick=()=>{solo=true;myReady=false;$('btnReady').textContent='I\'m ready';pres({st:'lobby'});begin(round,(Math.random()*1e9)|0)};
+$('btnAgain').onclick=()=>{if(solo){begin(round,(Math.random()*1e9)|0);return}myReady=true;pres({st:'ready',r:round,res:null});$('endP').textContent='Waiting for '+(clean(players().opp?.presence.n)||'your friend')+'…';$('btnAgain').disabled=true;sync()};
+$('btnLobby').onclick=()=>{myReady=false;solo=false;mode='lobby';$('btnReady').textContent='I\'m ready';pres({st:'lobby',res:null});$('ovEnd').hidden=true;$('ovLobby').hidden=false;sync()};
+
+// ---------- round ----------
+function begin(r,s){
+  round=r;seed=s;rng=rngOf(s);pipes=[];d=0;spd=2.4;f=0;by=H*0.42;vy=0;score=0;alive=true;oppEnd=null;ghostY=H*0.42;
+  mode='count';cdEnd=performance.now()+3000;myReady=false;
+  $('btnReady').textContent='I\'m ready';$('btnAgain').disabled=false;
+  $('ovLobby').hidden=true;$('ovEnd').hidden=true;
+  if(!solo)pres({st:'play',r,y:by,res:null});
+  hud();
+}
+function pipeAt(i){while(pipes.length<=i)pipes.push({x:420+pipes.length*SP,gy:110+rng()*(GROUND-220-GAP)});return pipes[i]}
+function flap(){if(mode==='play'&&alive){vy=FLAP;wing=1}}
+let wing=0;
+function step(){
+  f++;spd=Math.min(4.2,2.4+f*0.0007);d+=spd;
+  vy=Math.min(vy+G,10);by+=vy;wing=Math.max(0,wing-0.08);
+  if(by<R){by=R;vy=0}
+  const wx=d+BX;
+  for(let i=0;;i++){const p=pipeAt(i);if(p.x>wx+R)break;if(p.x+PW<wx-R)continue;
+    const nx=Math.max(p.x,Math.min(wx,p.x+PW));
+    for(const[t,b]of[[0,p.gy],[p.gy+GAP,GROUND]]){const ny=Math.max(t,Math.min(by,b));if((nx-wx)**2+(ny-by)**2<R*R)return die()}}
+  score=pipes.filter(p=>p.x+PW<wx-R).length;
+  if(by+R>=GROUND){by=GROUND-R;return die()}
+}
+function die(){alive=false;deadF=f;mode='dead';if(!solo)pres({st:'dead',y:by,res:{sc:score,f}});hud();if(solo)setTimeout(finish,700);else sync()}
+function finish(){
+  if(mode!=='dead')return;mode='end';
+  const t=$('endT'),p=$('endP');
+  if(solo){t.textContent='Score: '+score;t.style.color='var(--me)';const b=Math.max(score,+store.get('skyduel-best')||0);store.set('skyduel-best',b);p.textContent='Best: '+b+'. Grab a friend for the real thing.'}
+  else{const o=oppEnd,on=clean(players().opp?.presence.n)||'Your friend';
+    const win=score>o.sc||(score===o.sc&&deadF>o.f),tie=score===o.sc&&Math.abs(deadF-o.f)<3;
+    t.textContent=tie?'Dead heat!':win?'You win!':on+' wins';t.style.color=tie?'var(--ink)':win?'var(--me)':'var(--op)';
+    p.textContent='You '+score+' · '+on+' '+o.sc+(score===o.sc&&!tie?' (outlasted by '+(Math.abs(deadF-o.f)/60).toFixed(1)+'s)':'');
+    const w=+store.get('skyduel-w')||0,l=+store.get('skyduel-l')||0;if(!tie)store.set(win?'skyduel-w':'skyduel-l',(win?w:l)+1)}
+  $('btnAgain').textContent=solo?'Again':'Rematch';$('ovEnd').hidden=false;
+}
+function hud(){
+  $('nMe').textContent=myName();$('sMe').textContent=mode==='lobby'?'0':score;
+  const{opp}=players();
+  $('nOp').textContent=solo?'Practice':opp?(clean(opp.presence.n)||'Friend'):'Waiting…';
+  $('sOp').textContent=solo||!opp?'–':(oppEnd?oppEnd.sc:(+opp.presence.sc||0));
+}
+
+// ---------- input ----------
+cv.addEventListener('pointerdown',e=>{e.preventDefault();flap()});
+addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='ArrowUp')&&document.activeElement.tagName!=='INPUT'){e.preventDefault();flap()}});
+
+// ---------- drawing ----------
+const clouds=[...Array(6)].map((_,i)=>({x:i*90+20,y:60+(i*53)%180,s:0.7+(i%3)*0.25}));
+function hills(off,base,amp,col,k){cx.fillStyle=col;cx.beginPath();cx.moveTo(0,H);for(let x=0;x<=W;x+=8)cx.lineTo(x,base-amp*(Math.sin((x+off)*k)*0.6+Math.sin((x+off)*k*2.3+1)*0.4));cx.lineTo(W,H);cx.fill()}
+function tower(x,top,bot,cap){
+  const g=cx.createLinearGradient(x,0,x+PW,0);g.addColorStop(0,'#c4553a');g.addColorStop(0.25,'#e2754f');g.addColorStop(1,'#8f3526');
+  cx.fillStyle=g;cx.fillRect(x+4,top,PW-8,bot-top);
+  cx.strokeStyle='#7a2c20';cx.lineWidth=1.5;
+  for(let y=top+(cap==='b'?14:0),r=0;y<bot;y+=14,r++){cx.beginPath();cx.moveTo(x+4,y);cx.lineTo(x+PW-4,y);cx.stroke();const o=r%2?18:0;for(let bx=x+4+o;bx<x+PW-4;bx+=36){cx.beginPath();cx.moveTo(bx,y);cx.lineTo(bx,Math.min(y+14,bot));cx.stroke()}}
+  const cy=cap==='b'?top:bot-18;cx.fillStyle='#f19a62';cx.fillRect(x,cy,PW,18);cx.fillStyle='#8f3526';cx.fillRect(x,cy+14,PW,4);cx.fillStyle='#ffd3a8';cx.fillRect(x+2,cy+2,PW-4,3);
+}
+function bird(y,col,dark,a,rot,dead,tag){
+  cx.save();cx.globalAlpha=a;cx.translate(BX,y);cx.rotate(rot);
+  cx.fillStyle='#0003';cx.beginPath();cx.ellipse(2,4,R+3,R,0,0,7);cx.fill();
+  cx.fillStyle=col;cx.beginPath();cx.ellipse(0,0,R+3,R,0,0,7);cx.fill();
+  cx.fillStyle='#fff8';cx.beginPath();cx.ellipse(2,5,9,6,0,0,7);cx.fill();
+  cx.fillStyle=dark;cx.beginPath();cx.ellipse(-6,1-Math.sin(f*0.4+wing*3)*4,8,5,-0.3,0,7);cx.fill();
+  cx.fillStyle='#ff7a2f';cx.beginPath();cx.moveTo(12,-2);cx.lineTo(22,2);cx.lineTo(12,6);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(7,-5,5,0,7);cx.fill();
+  if(dead){cx.strokeStyle='#222';cx.lineWidth=2;cx.beginPath();cx.moveTo(5,-7);cx.lineTo(10,-2);cx.moveTo(10,-7);cx.lineTo(5,-2);cx.stroke()}
+  else{cx.fillStyle='#222';cx.beginPath();cx.arc(8.5,-5,2.4,0,7);cx.fill()}
+  cx.restore();
+  if(tag){cx.save();cx.globalAlpha=a;cx.font="14px 'Lilita One',sans-serif";cx.textAlign='center';cx.fillStyle='#0008';cx.fillText(tag,BX+1,y-R-9);cx.fillStyle=col;cx.fillText(tag,BX,y-R-10);cx.restore()}
+}
+function draw(now){
+  const sky=cx.createLinearGradient(0,0,0,GROUND);sky.addColorStop(0,'#3b2a6e');sky.addColorStop(0.55,'#c9577a');sky.addColorStop(1,'#ffb36b');
+  cx.fillStyle=sky;cx.fillRect(0,0,W,H);
+  cx.fillStyle='#ffe2a0';cx.beginPath();cx.arc(250,330,46,0,7);cx.fill();cx.fillStyle='#ffe2a033';cx.beginPath();cx.arc(250,330,70,0,7);cx.fill();
+  cx.fillStyle='#ffffff2a';for(const c of clouds){const x=((c.x-d*0.15*c.s)%(W+120)+W+120)%(W+120)-60;cx.beginPath();cx.ellipse(x,c.y,34*c.s,12*c.s,0,0,7);cx.ellipse(x+18*c.s,c.y-7*c.s,20*c.s,11*c.s,0,0,7);cx.fill()}
+  hills(d*0.2,470,40,'#7a3d78',0.012);hills(d*0.45,525,26,'#4f2b63',0.02);
+  for(let i=0;i<pipes.length||i<1;i++){if(!rng)break;const p=pipeAt(i),x=p.x-d;if(x>W)break;if(x+PW<0)continue;tower(x,0,p.gy,'t');tower(x,p.gy+GAP,GROUND,'b')}
+  cx.fillStyle='#3d7a4a';cx.fillRect(0,GROUND,W,H-GROUND);cx.fillStyle='#5aa25e';cx.fillRect(0,GROUND,W,8);
+  cx.fillStyle='#2f5f39';for(let x=-((d)%24);x<W;x+=24)cx.fillRect(x,GROUND+14,12,4);
+  const{opp}=players();
+  if(!solo&&opp&&mode!=='lobby'){const od=opp.presence.st==='dead';bird(ghostY,'#4fe0c6','#1f8f7d',0.55,od?1.2:0,od,clean(opp.presence.n)||'Friend')}
+  if(mode!=='lobby')bird(by,'#ffc23d','#d9761a',1,Math.max(-0.5,Math.min(1.3,vy*0.08)),!alive,solo?'':'You');
+  else bird(H*0.42+Math.sin(now/300)*8,'#ffc23d','#d9761a',1,0,false,'');
+  if(mode==='play'||mode==='dead'){cx.font="48px 'Lilita One',sans-serif";cx.textAlign='center';cx.fillStyle='#0006';cx.fillText(score,W/2+2,84);cx.fillStyle='#fff';cx.fillText(score,W/2,82)}
+}
+
+// ---------- loop (fixed 60Hz physics) ----------
+let acc=0,last=performance.now();
+function loop(now){
+  const dt=Math.min(100,now-last);last=now;
+  if(mode==='count'){const left=Math.ceil((cdEnd-now)/1000);$('cd').textContent=left>0?left:'';by=H*0.42+Math.sin(now/250)*6;if(now>=cdEnd){mode='play';acc=0;vy=FLAP;$('cd').textContent=''}}
+  if(mode==='play'){acc+=dt;while(acc>=1000/60&&mode==='play'){step();acc-=1000/60}}
+  else if(mode==='dead'&&by+R<GROUND){vy=Math.min(vy+G,10);by=Math.min(GROUND-R,by+vy)}
+  if(!solo&&(mode==='play'||mode==='count')&&now-lastPres>33){lastPres=now;pres({y:Math.round(by),sc:score})}
+  if(!solo&&mode!=='lobby'&&mode!=='end'){const{opp}=players();if(opp&&+opp.presence.r===round&&typeof opp.presence.y==='number')ghostY+=(opp.presence.y-ghostY)*0.35}
+  draw(now);requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+hud();
+}
+</script>
+</body>
