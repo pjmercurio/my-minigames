@@ -1470,5 +1470,86 @@ window.GAMES = [
       if (sp > 0.7 && Math.hypot(dx, dy) > 25) fling(ME, (flip ? -dx : dx) / el, (flip ? -dy : dy) / el, t); last = null; trail = []; },
     peek() { return { pl, cands, outBy, left, team, ball: b => ball(b, lastT), holding }; }, // for tests
     end() { if (!sentDone) { sentDone = true; if (out(ME) && outBy[ME]) A.done(place(ME), 'Out'); else A.done(Object.keys(outBy).length, 'Survived!'); } } }; } },
+// 44: spot the difference. Two copies of the same seeded meadow scene, the original on top and a changed copy below, with 3 changes:
+// something gone, something recoloured, something resized, or something extra. Tap them on the bottom picture. A wrong tap costs
+// 3 seconds and locks you out for a moment. Fastest to find all 3 wins; if time runs out, most found wins.
+{ id: 'spot', t: 'Spot the difference', r: 'The bottom picture has 3 differences. Tap them on the bottom picture! Every wrong tap costs you 3 seconds.', dur: 45000, lower: true,
+  make(A) {
+    const PX = 4, PW = 352, PH = 232, TY = 8, BY = 260, PEN = 3000, LOCK = 600, N = 3;
+    const R = A.rng, pick = a => a[R() * a.length | 0];
+    const COLS = ['#ff6b8b', '#ffcc33', '#4fc3ff', '#c98bff', '#ff9a3c', '#4cd07d', '#ffffff', '#e8455a'];
+    const SKY = 120; // sky above, meadow below (in picture coordinates)
+    // the scene: everything has a kind, a spot, a size and a colour; placed apart so each change is a clear spot to tap
+    const objs = [];
+    const free = (x, y, r) => objs.every(o => dist(o.x, o.y, x, y) > o.r + r + 8);
+    const put = (kind, x0, x1, y0, y1, r0, r1, cols) => { for (let n = 0; n < 60; n++) { const r = r0 + R() * (r1 - r0), x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0);
+        if (x - r < 4 || x + r > PW - 4 || !free(x, y, r)) continue; const o = { kind, x, y, r, col: pick(cols), k: objs.length }; objs.push(o); return o; } return null; };
+    put('sun', 30, PW - 30, 22, 50, 15, 19, ['#ffd84d', '#ffb347']);
+    for (let i = 0; i < 2; i++) put('cloud', 30, PW - 30, 20, 70, 16, 22, ['#ffffff', '#e9e6ff']);
+    for (let i = 0; i < 2; i++) put('bird', 20, PW - 20, 20, 95, 8, 10, ['#2a2140', '#4a3a7e']);
+    put('house', 40, PW - 40, SKY - 4, SKY + 30, 26, 30, ['#e8455a', '#4fc3ff', '#ffcc33', '#c98bff']);
+    for (let i = 0; i < 3; i++) put('tree', 20, PW - 20, SKY - 6, SKY + 40, 18, 24, ['#2f9e55', '#3fb868', '#258a49']);
+    for (let i = 0; i < 2; i++) put('balloon', 20, PW - 20, 30, 100, 9, 11, COLS);
+    for (let i = 0; i < 6; i++) put('flower', 12, PW - 12, SKY + 50, PH - 12, 8, 10, COLS);
+    for (let i = 0; i < 2; i++) put('mushroom', 14, PW - 14, SKY + 45, PH - 14, 9, 12, ['#e8455a', '#ff9a3c', '#c98bff']);
+    put('rock', 14, PW - 14, SKY + 40, PH - 14, 11, 14, ['#8a8aa0', '#9a8b7a']);
+    put('cat', 20, PW - 20, SKY + 50, PH - 16, 12, 14, ['#ff9a3c', '#2a2140', '#ffffff', '#9a8b7a']);
+    // the 3 changes, on 3 different things (an extra one goes in a clear spot of its own)
+    const diffs = [], kinds = ['gone', 'color', 'size', 'extra'], used = new Set();
+    for (let i = 0; i < N; i++) { let type = pick(kinds); if (type === 'extra' && diffs.some(d => d.type === 'extra')) type = 'color';
+      if (type === 'extra') { const o = put(pick(['flower', 'mushroom', 'rock', 'balloon']), 14, PW - 14, 40, PH - 14, 9, 12, COLS); if (o) { o.extra = true; used.add(o.k); diffs.push({ type, o }); continue; } type = 'color'; }
+      const cand = objs.filter(o => !used.has(o.k) && !o.extra && o.kind !== 'cloud'); const o = pick(cand); used.add(o.k);
+      if (type === 'color') o.col2 = pick(COLS.filter(c => c !== o.col && c !== '#ffffff'));
+      diffs.push({ type, o }); }
+    // ---- drawing ----
+    const c = A.c;
+    function shape(o, alt) { const d = diffs.find(d => d.o === o); let col = o.col, r = o.r;
+      if (alt && d) { if (d.type === 'gone') return; if (d.type === 'color') col = o.col2; if (d.type === 'size') r *= 1.45; }
+      if (!alt && o.extra) return;
+      const { x, y } = o;
+      switch (o.kind) {
+        case 'sun': A.dot(x, y, r + 5, col + '55'); A.dot(x, y, r, col); break;
+        case 'cloud': A.dot(x - r * 0.7, y + 2, r * 0.6, col); A.dot(x + r * 0.7, y + 2, r * 0.6, col); A.dot(x, y - 2, r * 0.75, col); A.box(x - r * 1.2, y, r * 2.4, r * 0.55, r * 0.27, col); break;
+        case 'bird': c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x - r, y - r * 0.3); c.quadraticCurveTo(x - r * 0.4, y - r * 0.8, x, y); c.quadraticCurveTo(x + r * 0.4, y - r * 0.8, x + r, y - r * 0.3); c.stroke(); break;
+        case 'house': A.box(x - r, y - r * 0.5, r * 2, r * 1.3, 2, col); c.fillStyle = '#7a3b2e'; c.beginPath(); c.moveTo(x - r * 1.15, y - r * 0.45); c.lineTo(x, y - r * 1.25); c.lineTo(x + r * 1.15, y - r * 0.45); c.fill();
+          A.box(x - r * 0.2, y + r * 0.2, r * 0.42, r * 0.6, 2, '#5a3b2e'); A.box(x - r * 0.75, y - r * 0.2, r * 0.38, r * 0.34, 2, '#bfe6ff'); A.box(x + r * 0.37, y - r * 0.2, r * 0.38, r * 0.34, 2, '#bfe6ff'); break;
+        case 'tree': A.box(x - r * 0.15, y, r * 0.3, r * 0.9, 2, '#6b4a2e'); A.dot(x, y - r * 0.2, r * 0.75, col); A.dot(x - r * 0.45, y + r * 0.1, r * 0.5, col); A.dot(x + r * 0.45, y + r * 0.1, r * 0.5, col); break;
+        case 'balloon': c.strokeStyle = '#ffffffaa'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y + r); c.lineTo(x + 2, y + r * 2.2); c.stroke(); c.save(); c.translate(x, y); c.scale(0.85, 1); A.dot(0, 0, r, col); c.restore(); A.dot(x - r * 0.3, y - r * 0.35, r * 0.2, '#ffffff88'); break;
+        case 'flower': c.strokeStyle = '#2f7a3f'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + r * 1.3); c.stroke(); for (let k = 0; k < 5; k++) { const a = k * 1.2566; A.dot(x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.5, r * 0.42, col); } A.dot(x, y, r * 0.3, '#ffcc33'); break;
+        case 'mushroom': A.box(x - r * 0.25, y, r * 0.5, r * 0.7, 2, '#f3e9d2'); c.fillStyle = col; c.beginPath(); c.arc(x, y + 1, r * 0.8, Math.PI, 0); c.fill(); A.dot(x - r * 0.3, y - r * 0.3, r * 0.14, '#fff'); A.dot(x + r * 0.25, y - r * 0.45, r * 0.12, '#fff'); break;
+        case 'rock': c.fillStyle = col; c.beginPath(); c.ellipse(x, y, r, r * 0.65, 0, 0, Math.PI * 2); c.fill(); A.dot(x - r * 0.3, y - r * 0.2, r * 0.2, '#ffffff33'); break;
+        case 'cat': A.dot(x, y + r * 0.2, r * 0.7, col); A.dot(x, y - r * 0.55, r * 0.5, col); c.fillStyle = col; c.beginPath(); c.moveTo(x - r * 0.45, y - r * 0.75); c.lineTo(x - r * 0.3, y - r * 1.2); c.lineTo(x - r * 0.1, y - r * 0.85); c.moveTo(x + r * 0.45, y - r * 0.75); c.lineTo(x + r * 0.3, y - r * 1.2); c.lineTo(x + r * 0.1, y - r * 0.85); c.fill();
+          const eye = col === '#2a2140' ? '#ffcc33' : '#2a2140'; A.dot(x - r * 0.18, y - r * 0.6, r * 0.09, eye); A.dot(x + r * 0.18, y - r * 0.6, r * 0.09, eye);
+          c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.moveTo(x + r * 0.6, y + r * 0.4); c.quadraticCurveTo(x + r * 1.2, y + r * 0.3, x + r * 1.0, y - r * 0.3); c.stroke(); break; } }
+    function picture(oy, alt, t) { c.save(); c.beginPath(); c.rect(PX, oy, PW, PH); c.clip(); c.translate(PX, oy);
+      const g = c.createLinearGradient(0, 0, 0, SKY); g.addColorStop(0, '#7cc8ff'); g.addColorStop(1, '#cfeaff'); c.fillStyle = g; c.fillRect(0, 0, PW, SKY);
+      c.fillStyle = '#7fd06b'; c.fillRect(0, SKY, PW, PH - SKY); c.fillStyle = '#6cbf5a'; c.beginPath(); c.ellipse(PW * 0.3, SKY + 4, PW * 0.45, 14, 0, Math.PI, 0); c.fill(); c.beginPath(); c.ellipse(PW * 0.8, SKY + 6, PW * 0.35, 12, 0, Math.PI, 0); c.fill();
+      for (const o of objs) shape(o, alt);
+      // found: a ring on both pictures; at the end, the ones you missed in red
+      for (const d of diffs) { const f = found.find(q => q.d === d); if (f || over) { c.strokeStyle = f ? OK : BAD; c.lineWidth = 3; c.beginPath(); c.arc(d.o.x, d.o.y, d.o.r * (d.type === 'size' ? 1.45 : 1) + 8, 0, Math.PI * 2); c.stroke(); } }
+      c.restore(); c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.strokeRect(PX, oy, PW, PH); }
+    let found = [], pen = 0, lockUntil = 0, miss = null, over = false, sent = false;
+    const send = (t, all) => { if (sent) return; sent = true; over = true; const s = (t + pen * PEN) / 1000;
+      if (all) A.done(Math.round(t + pen * PEN), 'All 3 in ' + s.toFixed(1) + 's' + (pen ? ' (' + pen + ' wrong tap' + (pen > 1 ? 's' : '') + ')' : ''));
+      else A.done(100000 + (N - found.length) * 20000 + pen * PEN, 'Found ' + found.length + ' of 3' + (pen ? ', ' + pen + ' wrong' : '')); };
+    return {
+    frame(t) {
+      c.fillStyle = '#1d1433'; c.fillRect(0, 0, A.W, A.H);
+      picture(TY, false, t); picture(BY, true, t);
+      A.box(128, TY + PH + 2, 104, 18, 9, '#2c2150'); A.txt(found.length + ' / 3 found', 180, TY + PH + 11, 12, found.length === N ? OK : INK, 'center', 1);
+      A.txt('Original ↑', 52, TY + PH + 11, 11, MUTE, 'center', 1); A.txt('Tap here ↓', 308, TY + PH + 11, 11, GOLD, 'center', 1);
+      if (pen) A.txt('+' + pen * 3 + 's', 330, BY + 14, 14, BAD, 'center', 1);
+      if (miss && t - miss.t < 700) { const k = (t - miss.t) / 700; c.globalAlpha = 1 - k; c.strokeStyle = BAD; c.lineWidth = 4; c.beginPath(); c.moveTo(miss.x - 10, miss.y - 10); c.lineTo(miss.x + 10, miss.y + 10); c.moveTo(miss.x + 10, miss.y - 10); c.lineTo(miss.x - 10, miss.y + 10); c.stroke(); A.txt('+3s', miss.x, miss.y - 22, 16, BAD); c.globalAlpha = 1; }
+      if (t < lockUntil) { c.fillStyle = '#1d143355'; c.fillRect(PX, BY, PW, PH); }
+    },
+    down(x, y, t) { if (over || t < lockUntil) return;
+      if (y < BY || y > BY + PH) return; // only the bottom picture counts
+      const px = x - PX, py = y - BY;
+      const d = diffs.find(d => !found.some(q => q.d === d) && dist(px, py, d.o.x, d.o.y) <= d.o.r * (d.type === 'size' ? 1.45 : 1) + 12);
+      if (d) { found.push({ d, t }); A.buzz(30); if (found.length === N) send(t, true); return; }
+      if (diffs.some(d => found.some(q => q.d === d) && dist(px, py, d.o.x, d.o.y) <= d.o.r * 1.45 + 12)) return; // tapping one you already found is fine
+      pen++; lockUntil = t + LOCK; miss = { x, y, t }; A.buzz(120); },
+    peek() { return { objs, diffs, found, pen }; }, // for tests
+    end() { send(45000, false); } }; } },
 ];
 })();

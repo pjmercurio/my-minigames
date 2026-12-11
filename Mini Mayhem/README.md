@@ -10,7 +10,7 @@ On your own, "Start game (1 player)" plays the same games alone (robots join the
 
 "Pick a game" jumps straight to any mini game, showing your personal best for each one. The host can play the chosen game with everyone in the room, and anyone can practice it alone. "Play again" replays the same game.
 
-## The games (43)
+## The games (44)
 
 | Game | What you do | Best is |
 |---|---|---|
@@ -57,6 +57,7 @@ On your own, "Start game (1 player)" plays the same games alone (robots join the
 | Chicken | Everyone's car drives at a cliff edge in side-by-side lanes, seen from above, and you watch the others live. Hold to drive (you keep speeding up), let go to brake, and you can't go again. The road is wet, damp or dry each round, which changes how far you slide | closest to the edge (over the edge = no score) |
 | I spy | A dark, cluttered room (the same for everyone) lit only by your flashlight, which is on while you touch. I spy names 5 things one at a time: hold the beam on each to find it. A slider at the bottom widens the beam (a second finger can work it while you search), but a wider beam drains the battery faster | most found, then most battery left |
 | Dodgeball | Two teams (1v1, 2v1 or 2v2; on your own, you and a robot against two robots) on a court seen from above, split by a centre line nobody can cross. Every phone turns the court so your side is at the bottom. Two balls start on the line. Drag anywhere to move, run over a ball to pick it up, fling to throw. A hit puts that opponent out; tap just before a ball reaches you (empty-handed) to catch it, and the thrower is out instead. Each ball's story is a numbered chain of events shared between phones; only the phone of the player a ball reaches decides hit or catch | winning team on top, then later outs above earlier |
+| Spot the difference | The same meadow scene twice (the same for everyone): the original on top, a copy with 3 differences below (something gone, recoloured, resized or added). Tap them on the bottom picture; each one found is circled on both. A wrong tap adds 3 seconds and locks you out for a moment | fastest to find all 3 (most found if time runs out) |
 
 Each round uses a seed shared by every phone, so everyone gets the same rocks, maze, dots and words.
 
